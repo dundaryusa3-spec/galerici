@@ -2,14 +2,23 @@
 const G=Game, root=document.querySelector('#app'), modal=document.querySelector('#modal'), toast=document.querySelector('#toast');
 const key='galeri-defteri-v1';
 let state=load(), screen='market', sub='list', detail=null, bankTab='overview', sort='recommended', filters={}, toastTimer;
-function load(){const value=localStorage.getItem(key);return value?JSON.parse(value):G.initial()}
+function load(){
+  const value=localStorage.getItem(key);
+  const save=value?JSON.parse(value):G.initial();
+  if(!save.appearance){save.theme='dark';save.appearance=1}
+  return save;
+}
 const money=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:0}).format(n)+' TL';
 const number=n=>new Intl.NumberFormat('tr-TR').format(n);
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const icons={market:'⌕',garage:'▤',messages:'▱',bank:'▥',reports:'▧'};
+const icon=Effects.icon;
+const actionIcons={
+  end:'calendar',filters:'funnel',inspect:'inspect',inspection:'inspect',offer:'offer',last:'offer',
+  repair:'wrench',transfer:'wallet',loan:'bank',buy:'wallet',sell:'check',back:'turn',car:'arrow',stock:'garage'
+};
 const titles={market:'Piyasa',garage:'Galeri',messages:'Mesajlar',bank:'Banka',reports:'Raporlar'};
 const kinds={standard:'İşletme kredisi',stock:'Stok kredisi',overdraft:'Ek hesap'};
-const button=(label,action,classes='secondary')=>`<button type="button" class="${classes}" data-act="${action}">${label}</button>`;
+const button=(label,action,classes='secondary')=>`<button type="button" class="${classes}" data-act="${action}">${icon(actionIcons[action.split(':')[0]])}${label}</button>`;
 const field=(label,name,value='',type='number')=>`<label>${label}<input name="${name}" type="${type}" value="${esc(value)}" ${type==='number'?'min="1" step="1" inputmode="numeric"':''}></label>`;
 const select=(label,name,options,current='')=>`<label>${label}<select name="${name}">${options.map(([v,t])=>`<option value="${esc(v)}" ${String(current)===String(v)?'selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
 const row=(name,value)=>`<div class="line"><span>${name}</span><strong>${value}</strong></div>`;
@@ -29,32 +38,64 @@ function act(payload,revision=state.rev){
     localStorage.setItem(key,JSON.stringify(next));state=next;render();return true;
   }catch(e){notify(e.message);return false}
 }
+function showDialog(title,markup,options={}){
+  const replacing=modal.open;
+  modal.classList.toggle('inspection',Boolean(options.inspection));
+  modal.innerHTML=`<form method="dialog"><div class="dialog-head"><h2 id="dialog-title">${title}</h2>
+    <button type="button" class="icon dialog-close" aria-label="Kapat">${icon('close')}</button></div>
+    ${markup}<p class="notice" role="alert" hidden></p>
+    <button class="primary wide" type="submit">${icon(options.callback?'check':'close')}${options.label||'Kapat'}</button></form>`;
+  modal.querySelector('.dialog-close').onclick=()=>Effects.exitDialog(modal);
+  modal.querySelector('form').onsubmit=event=>{
+    event.preventDefault();
+    if(modal.classList.contains('closing'))return;
+    if(!options.callback || options.callback(Object.fromEntries(new FormData(event.currentTarget)))){
+      Effects.exitDialog(modal);
+    }
+  };
+  if(!replacing)modal.showModal();
+  else modal.querySelector('.dialog-close').focus({preventScroll:true});
+  modal.scrollTop=0;
+  Effects.enterDialog(modal,replacing);
+}
+modal.addEventListener('cancel',event=>{event.preventDefault();Effects.exitDialog(modal)});
 function confirm(title,markup,callback,label='Onayla'){
   const rev=state.rev;
-  modal.innerHTML=`<form method="dialog"><div class="dialog-head"><h2>${title}</h2><button type="button" class="icon" aria-label="Kapat">×</button></div>${markup}<p class="notice" role="alert" hidden></p><button class="primary wide" type="submit">${label}</button></form>`;
-  modal.querySelector('.icon').onclick=()=>modal.close();
-  modal.querySelector('form').onsubmit=e=>{
-    e.preventDefault();
-    if(callback(Object.fromEntries(new FormData(e.currentTarget)),rev)) modal.close();
-  };
-  if(!modal.open)modal.showModal();
+  showDialog(title,markup,{label,callback:data=>callback(data,rev)});
 }
 function transact(title,markup,payload,label){confirm(title,markup,(_,rev)=>act(payload,rev),label)}
-function go(next){screen=next;detail=null;render();window.scrollTo(0,0)}
+function navigate(change,scroll=false){
+  const previous=root.querySelector('.view');
+  const box=previous?.getBoundingClientRect();
+  const outgoing=previous?.cloneNode(true);
+  change();
+  render();
+  if(scroll)window.scrollTo(0,0);
+  if(!outgoing || !box?.height || matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  document.querySelector('.view-outgoing')?.remove();
+  outgoing.className='view-outgoing';
+  outgoing.inert=true;
+  outgoing.setAttribute('aria-hidden','true');
+  Object.assign(outgoing.style,{left:box.left+'px',top:box.top+'px',width:box.width+'px'});
+  document.body.append(outgoing);
+  outgoing.addEventListener('animationend',event=>{if(event.target===outgoing)outgoing.remove()});
+}
+function go(next){navigate(()=>{screen=next;detail=null},true)}
 function render(){
   document.documentElement.dataset.theme=state.theme;
+  document.querySelector('meta[name="theme-color"]').content=state.theme==='dark'?'#181a20':'#f3f5f9';
   const next=G.upcoming(state).find(x=>x.amount>0);
   const offers=state.inventory.reduce((n,v)=>n+v.offers.length,0);
   root.innerHTML=`
   <header class="shell brandbar"><div class="brand"><span class="logo">GD</span><div>Galeri Defteri<small>İKİNCİ EL TİCARETİ</small></div></div>
-    <div class="actions">${button(state.theme==='light'?'◐':'☼','theme','icon')} ${button('Günü bitir','end','primary')}</div></header>
+    <div class="actions"><button class="icon" data-act="sound" aria-label="Dokunma sesi" aria-pressed="${!Effects.isMuted()}">${icon(Effects.isMuted()?'mute':'sound')}</button><button class="icon" data-act="theme" aria-label="Temayı değiştir">${icon(state.theme==='light'?'moon':'sun')}</button> ${button('Günü bitir','end','primary')}</div></header>
   <main class="shell">
     <section class="dashboard"><div class="dashhead"><span>GALERİ ÖZETİ</span><span>Gün ${state.day} · ${G.dayLabel(state.day)}</span></div>
     <div class="metrics"><div><small>Kasa</small><b>${money(state.cash)}</b></div><div><small>Gelecek ödeme</small><b>${next?money(next.amount):'—'}</b></div><div><small>Stok</small><b>${state.inventory.length}/${state.capacity}</b></div><div><small>Bekleyen teklifler</small><b>${offers}</b></div></div></section>
     ${state.notices[0]?.day===state.day?`<div class="notice">${esc(state.notices.filter(n=>n.day===state.day).map(n=>n.message).join(' · '))}</div>`:''}
     <div class="view">${detail?.kind==='car'?carDetail(detail.id):detail?.kind==='stock'?stockDetail(detail.id):({market,garage,messages,bank,reports})[screen]()}</div>
   </main>
-  <nav class="bottom"><div class="shell">${Object.keys(titles).map(x=>`<button data-act="nav:${x}" ${screen===x?'aria-current="page"':''}><span aria-hidden="true">${icons[x]}</span>${titles[x]}</button>`).join('')}</div></nav>`;
+  <nav class="bottom"><div class="shell">${Object.keys(titles).map(x=>`<button data-act="nav:${x}" ${screen===x?'aria-current="page"':''}>${icon(x)}${titles[x]}</button>`).join('')}</div></nav>`;
 }
 function market(){
   if(sub==='auction')return `${marketHeading()}<div class="cards">${G.auctions.map(a=>{
@@ -73,17 +114,74 @@ function market(){
   <div class="cards">${pool.map(c=>`<article class="card">${image(c)}<div class="carbody"><div class="meta"><span>${c.segment}</span><span>${c.age+state.day-1} gündür yayında</span></div>
     <div class="cartitle"><h2>${carName(c)}</h2><b>${money(c.price)}</b></div><div class="subline">${carInfo(c)}</div>
     <p>${esc(c.description)}</p><div class="market-range"><span>Tahmini piyasa</span><b>${range(c)}</b></div>
-    ${button('İlanı incele <span aria-hidden="true">→</span>','car:'+c.id,'secondary wide cardbutton')}</div></article>`).join('')||empty('İlan bulunamadı','Filtreleri değiştirerek tekrar ara.')}</div>`;
+    ${button('İlanı incele','car:'+c.id,'secondary wide cardbutton')}</div></article>`).join('')||empty('İlan bulunamadı','Filtreleri değiştirerek tekrar ara.')}</div>`;
 }
 function marketHeading(){return `<div class="heading"><div><h1>${sub==='list'?'İkinci El Piyasası':'İhaleler'}</h1><p>${sub==='list'?'İlanları karşılaştır, ekspertiz yap ve teklif ver.':'Raporları incele ve teklif üst sınırını belirle.'}</p></div><div class="tabs">${button('İlanlar','sub:list',sub==='list'?'selected':'')}${button('İhaleler','sub:auction',sub==='auction'?'selected':'')}</div></div>`}
 function range(c){const n=G.market(c,state.day);return money(Math.round(n*.93/1000)*1000)+' – '+money(Math.round(n*1.04/1000)*1000)}
+const bodyStatus={
+  clear:{label:'Sorun yok',symbol:'check'},
+  painted:{label:'Boyalı',symbol:'paint'},
+  replaced:{label:'Değiştirilmiş',symbol:'replace'},
+  unchecked:{label:'Kontrol edilmedi',symbol:'dash'}
+};
+function bodyMap(car,reports){
+  const modes=G.bodyCondition(car,reports);
+  return `<div class="body-report"><div class="body-map" aria-label="Üstten görünüm ve kaporta parçaları">
+    ${Object.entries(G.bodyPanels).map(([part,name],i)=>{
+      const state=modes[part]||'unchecked', {label,symbol}=bodyStatus[state];
+      return `<button type="button" class="body-part ${state}" style="--part-order:${i}" data-part="${part}" data-condition="${state}" aria-label="${name}: ${label}" aria-pressed="false">${icon(symbol)}<span>${name}</span></button>`;
+    }).join('')}
+  </div><div class="body-legend">${Object.entries(bodyStatus).map(([state,{label,symbol}])=>
+    `<span class="${state}">${icon(symbol)}${label}</span>`).join('')}</div>
+    <p class="body-selection" aria-live="polite">Durumunu görmek için parçaya dokun.</p></div>`;
+}
+function reportFinding(car,report){
+  if(report.mode==='boya'){
+    const conditions=Object.values(G.bodyCondition(car,[report]));
+    const painted=conditions.filter(condition=>condition==='painted').length;
+    const replaced=conditions.filter(condition=>condition==='replaced').length;
+    const labels=[painted&&painted+' boyalı parça',replaced&&replaced+' değişen parça'].filter(Boolean);
+    if(labels.length)return labels.join(' · ');
+  }
+  return report.finding?'Bulgu · '+G.checks[report.finding]:'Belirti görülmedi';
+}
+function inspectionDialog(car,mode){
+  const reports=state.threads[car.id]?.reports||[];
+  const heading=mode?'Ekspertiz · '+(G.checks[mode]||'Kapsamlı'):'Ekspertiz raporu';
+  const body=bodyMap(car,reports);
+  const details=`<div class="inspection-result"><h3>${carName(car)}</h3>
+    ${reports.map(report=>row(G.checks[report.mode],reportFinding(car,report))).join('')}
+    ${reports.some(report=>report.mode==='boya')?'':'<p>Kaporta renkleri boya kontrolü yapıldığında görünür.</p>'}</div>`;
+  if(!mode){showDialog(heading,`<div class="inspection-layout">${body}${details}</div>`,{inspection:true});return}
+  const rev=state.rev;
+  const charge=row('Kasadan ödenecek',money(G.inspectionPrice(state,mode)));
+  showDialog(heading,`<div class="inspection-layout">${body}<div>${details}${charge}</div></div>`,
+    {inspection:true,label:'Kontrolü başlat',callback:()=>{
+      if(act({type:'inspect',car:car.id,check:mode},rev))inspectionDialog(car);
+      return false;
+    }});
+}
+modal.addEventListener('click',event=>{
+  const part=event.target.closest('[data-part]');
+  if(!part)return;
+  modal.querySelectorAll('[data-part][aria-pressed="true"]').forEach(button=>button.setAttribute('aria-pressed','false'));
+  part.setAttribute('aria-pressed','true');
+  const selection=modal.querySelector('.body-selection');
+  const {label,symbol}=bodyStatus[part.dataset.condition];
+  selection.className='body-selection '+part.dataset.condition;
+  selection.innerHTML=icon(symbol)+' '+G.bodyPanels[part.dataset.part]+' · '+label;
+  selection.getAnimations().forEach(animation=>animation.cancel());
+  selection.animate([{opacity:.25, transform:'translateY(3px)'},{opacity:1,transform:'none'}],
+    {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?1:170});
+});
 function carDetail(id){
   const c=G.listings[id-1], t=state.threads[id]||{chat:[],reports:[],offers:[],trust:100}, ended=state.removed.includes(id), evidence=G.contradiction(c,t);
-  return `${button('← Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)} · ${c.seller}</p></div><b class="big">${money(c.price)}</b></div>
+  return `${button('Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)} · ${c.seller}</p></div><b class="big">${money(c.price)}</b></div>
   <div class="detailgrid"><div>${block('İlan bilgileri',`${image(c)}<p>${esc(c.description)}</p>${row('Piyasa tahmini',range(c))}${row('İlan yaşı',(c.age+state.day-1)+' gün')}${row('Hasar beyanı',c.known?'Hasar veya boya beyanı var':'İlanda belirtilmemiş')}`)}
   ${block('Satıcıyla görüş',`${t.chat.map(x=>`<div class="chat"><b>${G.questions[x.question]}</b><p>${esc(x.answer)}</p></div>`).join('')}
   ${ended?'':Object.keys(G.questions).filter(q=>!t.chat.some(x=>x.question===q)).map(q=>button(G.questions[q],'ask:'+q)).join(' ')}`)}</div>
-  <div>${block('Ekspertiz ve test sürüşü',`${t.reports.map(r=>row(G.checks[r.mode],r.finding?'Bulgu · '+G.checks[r.finding]:'Belirti görülmedi')+(r.note?`<p>${r.note}</p>`:'' )).join('')}
+  <div>${block('Ekspertiz ve test sürüşü',`${t.reports.map(r=>row(G.checks[r.mode],reportFinding(c,r))+(r.note?`<p>${r.note}</p>`:'' )).join('')}
+  ${t.reports.length?button('2D ekspertiz raporu','inspection','secondary wide'):''}
   ${evidence?`<p class="notice">Satıcının yanıtı ekspertiz bulgusuyla çelişiyor.</p>`:''}
   ${ended?'':`<div class="button-group">${Object.keys(G.checks).filter(q=>!t.reports.some(r=>r.mode===q)).map(q=>button(G.checks[q]+' · '+money(G.inspectionPrice(state,q)),'inspect:'+q)).join('')}
   ${button('Kapsamlı ekspertiz · '+money(G.inspectionPrice(state,'full')),'inspect:full','primary')}</div>`}`)}
@@ -103,7 +201,7 @@ function stockDetail(id){
   const v=state.inventory.find(x=>x.id===id);
   if(!v)return garage();
   const c=G.listings[v.car-1];
-  return `${button('← Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)}</p></div></div>
+  return `${button('Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)}</p></div></div>
   <div class="detailgrid"><div>${block('Araç dosyası',`${image(c)}${row('Alış',money(v.price))}${row('Ekspertiz',money(v.inspection))}${row('Onarım',money(v.repairs))}${row('İlan gideri',money(v.listingFee))}${row('Stokta geçen süre',(state.day-v.day)+' gün')}${row('Kusur',v.known?G.checks[c.issue]:'Satın alımdan sonra teşhis edilebilir')}${row('Onarım kapsamı','%'+Math.round(v.quality*100))}`)}
   ${block('Onarım',v.repair?row('Bitmemiş işlem · '+v.repair.plan,G.dayLabel(v.repair.due)):v.quality>=1?'<p>Onarım tamamlandı. Varsa geçmiş hasar kaydı araç dosyasında kalır.</p>':
     `${!v.known?'<p>Servis ön tanısı · '+G.checks[c.issue]+'</p>':''}${Object.keys(G.repairPlans).filter(p=>G.repairPlans[p][2]>v.quality).map(p=>{const [cost,days,quality]=G.repairPrice(v,p);return row(p+' · '+days+' gün · %'+quality*100,button(money(cost),'repair:'+p))}).join('')}`)}
@@ -142,7 +240,7 @@ function reports(){
   ${block('Takvim',G.upcoming(state).map(x=>row(G.dayLabel(x.day)+' · '+esc(x.label),x.amount?money(x.amount):'')).join(''))}
   ${block('Bildirimler',state.notices.slice(0,12).map(n=>row(G.dayLabel(n.day),esc(n.message))).join('')||'<p>Yeni bildirim yok.</p>')}</div></div>`;
 }
-root.addEventListener('change',e=>{if(e.target.name==='sort'){sort=e.target.value;render()}});
+root.addEventListener('change',e=>{if(e.target.name==='sort')navigate(()=>{sort=e.target.value})});
 root.addEventListener('click',e=>{
   const hit=e.target.closest('[data-act]');if(!hit)return;
   const [cmd,arg]=hit.dataset.act.split(':');
@@ -152,18 +250,24 @@ root.addEventListener('click',e=>{
   switch(cmd){
     case 'nav':go(arg);break;
     case 'theme':act({type:'theme'});break;
-    case 'back':detail=null;render();break;
-    case 'sub':sub=arg;render();break;
-    case 'bank':bankTab=arg;render();break;
-    case 'car':case 'stock':detail={kind:cmd,id:cmd==='car'?Number(arg):arg};render();window.scrollTo(0,0);break;
+    case 'sound':{
+      Effects.toggleSound();
+      hit.setAttribute('aria-pressed',String(!Effects.isMuted()));
+      hit.innerHTML=icon(Effects.isMuted()?'mute':'sound');
+      break;
+    }
+    case 'back':navigate(()=>{detail=null});break;
+    case 'sub':navigate(()=>{sub=arg});break;
+    case 'bank':navigate(()=>{bankTab=arg});break;
+    case 'car':case 'stock':navigate(()=>{detail={kind:cmd,id:cmd==='car'?Number(arg):arg}},true);break;
     case 'end':transact('Günü bitir',`<p>Gün ${state.day+1} · ${G.dayLabel(state.day+1)}</p>`+G.upcoming(state).filter(x=>x.day===state.day+1).map(x=>row(esc(x.label),x.amount?money(x.amount):'')).join(''),{type:'day'},'Sonraki gün');break;
     case 'filters':confirm('İlan filtreleri',field('Marka','brand',filters.brand,'text')+field('Model','model',filters.model,'text')+
       field('En düşük model yılı','year',filters.year)+field('En yüksek kilometre','km',filters.km)+field('En yüksek fiyat (TL)','price',filters.price)+
       select('Bölge','region',[['','Tümü'],...['İstanbul','İzmir','Ankara','Bursa'].map(x=>[x,x])],filters.region)+
       select('Hasar durumu','damage',[['','Tümü'],['known','Beyan var'],['unknown','Beyan yok']],filters.damage),data=>{filters=data;render();return true},'Filtreleri uygula');break;
     case 'ask':act({type:'ask',car:car.id,question:arg});break;
-    case 'inspect':transact(arg==='full'?'Kapsamlı ekspertiz':G.checks[arg],row('Kasadan ödenecek',money(G.inspectionPrice(state,arg)))+
-      `<p>${arg==='full'?'Motor, şanzıman, boya, kilometre, şasi ve hasar kaydı incelenir.':arg==='sürüş'?'Kontrol çıktıları yazılı rapor olarak teslim edilir.':'Seçili sistem incelenir ve tespit edilen bulgu raporlanır.'}</p>`,{type:'inspect',car:car.id,check:arg});break;
+    case 'inspect':inspectionDialog(car,arg);break;
+    case 'inspection':inspectionDialog(car);break;
     case 'evidence':act({type:'evidence',car:car.id});break;
     case 'last':act({type:'negotiate',car:car.id,last:true});break;
     case 'offer':confirm('Satıcıya teklif',field('Teklif tutarı (TL)','amount',car.price),(d,rev)=>act({type:'negotiate',car:car.id,amount:Number(d.amount)},rev),'Teklifi gönder');break;

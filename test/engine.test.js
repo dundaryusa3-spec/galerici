@@ -111,3 +111,17 @@ test('stok kredisi satışta kapanır ve açıklanmamış hasar şikâyete yol a
   g.days(2);
   assert.ok(g.s.rep<rep);
 });
+
+test('kaporta şeması kontrol edilmemiş parçaları saklar ve durumları ayırır',()=>{
+  const g=game(), car=G.listings[5];
+  g.run('inspect',{car:car.id,check:'şasi'});
+  assert.deepEqual(G.bodyCondition(car,g.s.threads[car.id].reports),{});
+  g.run('inspect',{car:car.id,check:'boya'});
+  const body=G.bodyCondition(car,g.s.threads[car.id].reports);
+  assert.equal(Object.keys(body).length,13);
+  assert.equal(body.fenderLeft,'replaced');
+  assert.equal(body.bumperFront,'painted');
+  assert.equal(body.roof,'clear');
+  g.restore();
+  assert.deepEqual(G.bodyCondition(car,g.s.threads[car.id].reports),body);
+});

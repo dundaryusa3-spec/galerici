@@ -36,6 +36,29 @@ for(const [brand,model,year,km,price,region,segment,seller,value,issue,cost,phot
     age:2,unlock:49,description:'Premium segment. Servis kayıtları randevuda incelenebilir.'});
 }
 const checks = {motor:'Motor',şanzıman:'Şanzıman',boya:'Boya',km:'Kilometre',şasi:'Şasi',hasar:'Hasar kaydı',sürüş:'Test sürüşü raporu'};
+const bodyPanels = {
+  bumperFront:'Ön tampon', fenderLeft:'Sol ön çamurluk', hood:'Kaput', fenderRight:'Sağ ön çamurluk',
+  doorFrontLeft:'Sol ön kapı', roof:'Tavan', doorFrontRight:'Sağ ön kapı',
+  doorRearLeft:'Sol arka kapı', trunk:'Bagaj kapağı', doorRearRight:'Sağ arka kapı',
+  quarterLeft:'Sol arka çamurluk', bumperRear:'Arka tampon', quarterRight:'Sağ arka çamurluk'
+};
+function bodyCondition(car, reports) {
+  if (!reports.some(report=>report.mode==='boya')) return {};
+  const parts=Object.fromEntries(Object.keys(bodyPanels).map(key=>[key,'clear']));
+  if (car.issue==='boya') {
+    const painted=['doorFrontLeft','hood','fenderRight','quarterLeft'];
+    parts[painted[car.id%painted.length]]='painted';
+  }
+  if (car.issue==='şasi') {
+    parts.fenderLeft='replaced';
+    parts.bumperFront='painted';
+  }
+  if (car.issue==='hasar') {
+    parts.trunk='replaced';
+    parts.quarterRight='painted';
+  }
+  return parts;
+}
 const questions = {why:'Neden satıyorsun?',damage:'Ağır hasar var mı?',service:'Bakım kayıtları duruyor mu?'};
 const auctions = [{id:'a1',car:13,start:216000,reserve:252000,due:3},{id:'a2',car:7,start:285000,reserve:346000,due:5}];
 const packages = {Temel:0,Standart:3000,Premium:6500};
@@ -43,7 +66,7 @@ const repairPlans = {Ekonomik:[.72,2,.65],Standart:[1,3,1],Kaliteli:[1.26,4,1]};
 const dayLabel = day => new Date(Date.UTC(2026,10,2+day-1)).toLocaleDateString('tr-TR',{timeZone:'UTC',day:'numeric',month:'long'});
 const round = Math.round;
 const initial = () => ({version:1,rev:0,day:1,cash:285000,checking:20000,deposits:[],loans:[],score:54,rep:40,paid:0,capacity:3,
-  inventory:[],sales:[],removed:[],threads:{},ledger:[],bids:{},auctionHistory:{},notices:[],ops:[],staff:false,lean:false,theme:'light'});
+  inventory:[],sales:[],removed:[],threads:{},ledger:[],bids:{},auctionHistory:{},notices:[],ops:[],staff:false,lean:false,theme:'dark',appearance:1});
 const fail = message => {throw new Error(message)};
 function integer(n){ if(!Number.isSafeInteger(n)||n<=0) fail('Geçerli bir tutar gir.'); return n }
 function held(s){return Object.values(s.bids).reduce((n,b)=>n+b.max,0)}
@@ -320,7 +343,7 @@ function totals(s){
   const revenue=s.ledger.reduce((n,x)=>n+x.revenue,0);
   return {car,expenses,revenue,net:car-expenses+revenue};
 }
-const api={initial,step,listings,checks,questions,auctions,packages,repairPlans,quote,early,upcoming,market,dayLabel,held,inspectionPrice,listingPrice,repairPrice,contradiction,totals};
+const api={initial,step,listings,checks,bodyPanels,bodyCondition,questions,auctions,packages,repairPlans,quote,early,upcoming,market,dayLabel,held,inspectionPrice,listingPrice,repairPrice,contradiction,totals};
 if(typeof module!=='undefined') module.exports=api;
 else window.Game=api;
 })();
