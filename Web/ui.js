@@ -44,7 +44,7 @@ function showDialog(title,markup,options={}){
   modal.classList.toggle('workspace-dialog',Boolean(options.wide));
   modal.innerHTML=`<form method="dialog"><div class="dialog-head"><h2 id="dialog-title">${title}</h2>
     <button type="button" class="icon dialog-close" aria-label="Kapat">${icon('close')}</button></div>
-    ${markup}<p class="notice" role="alert" hidden></p>
+    <div class="dialog-body">${markup}<p class="notice" role="alert" hidden></p></div>
     <button class="primary wide" type="submit">${icon(options.callback?'check':'close')}${options.label||'Kapat'}</button></form>`;
   modal.querySelector('.dialog-close').onclick=()=>Effects.exitDialog(modal);
   modal.querySelector('form').onsubmit=event=>{

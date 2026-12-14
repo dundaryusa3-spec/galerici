@@ -308,3 +308,17 @@ dialog.inspection,dialog.workspace-dialog{width:min(740px,calc(100% - 24px));bac
 .card .cardbutton:active{transform:none}
 .card:active:has(.cardbutton){transform:scale(.988)}
 @media(min-width:740px) and (max-width:850px){.game-date{display:block}}
+dialog.inspection form,dialog.workspace-dialog form{
+  display:grid;grid-template-rows:auto minmax(0,1fr) auto;
+  max-height:calc(100dvh - 68px)
+}
+.inspection .dialog-body,.workspace-dialog .dialog-body{
+  overflow:auto;overscroll-behavior:contain;padding:0 2px 2px
+}
+.inspection .dialog-head,.workspace-dialog .dialog-head{position:static}
+.workspace-dialog .dialog-head .icon{min-height:34px;min-width:36px;padding:5px}
+@media(orientation:landscape) and (max-height:550px){
+  dialog.workspace-dialog{padding:12px 15px}
+  dialog.workspace-dialog form>.wide{margin-top:6px;min-height:36px;padding-block:6px}
+  .workspace-dialog .line{padding-block:5px;font-size:13px}
+}
