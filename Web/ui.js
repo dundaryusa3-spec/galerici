@@ -25,7 +25,7 @@ const row=(name,value)=>`<div class="line"><span>${name}</span><strong>${value}<
 const block=(title,html)=>`<section class="panel"><h2>${title}</h2>${html}</section>`;
 const empty=(title,body)=>block(title,`<p>${body}</p>`);
 const carName=c=>esc(c.brand+' '+c.model);
-const image=c=>`<div class="photo"><img src="photos/${c.photo||c.id}.jpg" alt="${carName(c)} temsili görseli" loading="lazy"></div>`;
+const image=(c,overlay='')=>`<div class="photo"><img src="photos/${c.photo||c.id}.jpg" alt="${carName(c)} temsili görseli" loading="lazy">${overlay}</div>`;
 const carInfo=c=>`${c.year} · ${number(c.km)} km · ${c.region}`;
 function notify(msg){
   if(modal.open){const error=modal.querySelector('[role="alert"]');error.textContent=msg;error.hidden=false;return}
@@ -41,6 +41,7 @@ function act(payload,revision=state.rev){
 function showDialog(title,markup,options={}){
   const replacing=modal.open;
   modal.classList.toggle('inspection',Boolean(options.inspection));
+  modal.classList.toggle('workspace-dialog',Boolean(options.wide));
   modal.innerHTML=`<form method="dialog"><div class="dialog-head"><h2 id="dialog-title">${title}</h2>
     <button type="button" class="icon dialog-close" aria-label="Kapat">${icon('close')}</button></div>
     ${markup}<p class="notice" role="alert" hidden></p>
@@ -86,12 +87,22 @@ function render(){
   document.querySelector('meta[name="theme-color"]').content=state.theme==='dark'?'#181a20':'#f3f5f9';
   const next=G.upcoming(state).find(x=>x.amount>0);
   const offers=state.inventory.reduce((n,v)=>n+v.offers.length,0);
+  const metric=(label,value,symbol,tone)=>`<div class="status-tile ${tone}">${icon(symbol)}<div><small>${label}</small><b>${value}</b></div></div>`;
   root.innerHTML=`
-  <header class="shell brandbar"><div class="brand"><span class="logo">GD</span><div>Galeri Defteri<small>İKİNCİ EL TİCARETİ</small></div></div>
-    <div class="actions"><button class="icon" data-act="sound" aria-label="Dokunma sesi" aria-pressed="${!Effects.isMuted()}">${icon(Effects.isMuted()?'mute':'sound')}</button><button class="icon" data-act="theme" aria-label="Temayı değiştir">${icon(state.theme==='light'?'moon':'sun')}</button> ${button('Günü bitir','end','primary')}</div></header>
+  <header class="cockpit"><div class="shell brandbar">
+    <div class="brand"><span class="logo">GD</span><div>Galeri Defteri</div></div>
+    <div class="status-metrics" aria-label="Galeri özeti">
+      ${metric('Kasa',money(state.cash),'wallet','positive')}
+      ${metric('Gelecek ödeme',next?money(next.amount):'—','calendar','warm')}
+      ${metric('Stok',state.inventory.length+'/'+state.capacity,'garage','positive')}
+      ${metric('Teklif',offers,'messages','cool')}
+    </div>
+    <div class="actions"><div class="game-date"><small>Gün ${state.day}</small><b>${G.dayLabel(state.day)}</b></div>
+      <button class="icon" data-act="sound" aria-label="Dokunma sesi" aria-pressed="${!Effects.isMuted()}">${icon(Effects.isMuted()?'mute':'sound')}</button>
+      <button class="icon" data-act="theme" aria-label="Temayı değiştir">${icon(state.theme==='light'?'moon':'sun')}</button>
+      ${button('Günü bitir','end','primary')}
+    </div></div></header>
   <main class="shell">
-    <section class="dashboard"><div class="dashhead"><span>GALERİ ÖZETİ</span><span>Gün ${state.day} · ${G.dayLabel(state.day)}</span></div>
-    <div class="metrics"><div><small>Kasa</small><b>${money(state.cash)}</b></div><div><small>Gelecek ödeme</small><b>${next?money(next.amount):'—'}</b></div><div><small>Stok</small><b>${state.inventory.length}/${state.capacity}</b></div><div><small>Bekleyen teklifler</small><b>${offers}</b></div></div></section>
     ${state.notices[0]?.day===state.day?`<div class="notice">${esc(state.notices.filter(n=>n.day===state.day).map(n=>n.message).join(' · '))}</div>`:''}
     <div class="view">${detail?.kind==='car'?carDetail(detail.id):detail?.kind==='stock'?stockDetail(detail.id):({market,garage,messages,bank,reports})[screen]()}</div>
   </main>
@@ -111,12 +122,12 @@ function market(){
   const order={price:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,year:(a,b)=>b.year-a.year,km:(a,b)=>a.km-b.km,age:(a,b)=>a.age-b.age,brand:(a,b)=>a.brand.localeCompare(b.brand,'tr'),model:(a,b)=>a.model.localeCompare(b.model,'tr'),region:(a,b)=>a.region.localeCompare(b.region,'tr'),damage:(a,b)=>Number(a.known)-Number(b.known)};
   if(order[sort])pool.sort(order[sort]);
   return `${marketHeading()}<div class="toolbar"><span>${pool.length} ilan</span><div>${button('Filtreler'+(Object.values(filters).some(Boolean)?' •':''),'filters')}${select('','sort',[['recommended','Önerilen'],['price','En düşük fiyat'],['high','En yüksek fiyat'],['year','En yeni model yılı'],['km','En düşük kilometre'],['age','En yeni ilan'],['brand','Marka'],['model','Model'],['region','Bölge'],['damage','Hasar beyanı']],sort)}</div></div>
-  <div class="cards">${pool.map(c=>`<article class="card">${image(c)}<div class="carbody"><div class="meta"><span>${c.segment}</span><span>${c.age+state.day-1} gündür yayında</span></div>
-    <div class="cartitle"><h2>${carName(c)}</h2><b>${money(c.price)}</b></div><div class="subline">${carInfo(c)}</div>
+  <div class="cards">${pool.map(c=>`<article class="card">${image(c,`<span class="photo-tag">${c.segment}</span><strong class="photo-price">${money(c.price)}</strong>`)}<div class="carbody"><div class="meta"><span>${c.seller}</span><span>${c.age+state.day-1} gündür yayında</span></div>
+    <div class="cartitle"><h2>${carName(c)}</h2></div><div class="subline">${carInfo(c)}</div>
     <p>${esc(c.description)}</p><div class="market-range"><span>Tahmini piyasa</span><b>${range(c)}</b></div>
     ${button('İlanı incele','car:'+c.id,'secondary wide cardbutton')}</div></article>`).join('')||empty('İlan bulunamadı','Filtreleri değiştirerek tekrar ara.')}</div>`;
 }
-function marketHeading(){return `<div class="heading"><div><h1>${sub==='list'?'İkinci El Piyasası':'İhaleler'}</h1><p>${sub==='list'?'İlanları karşılaştır, ekspertiz yap ve teklif ver.':'Raporları incele ve teklif üst sınırını belirle.'}</p></div><div class="tabs">${button('İlanlar','sub:list',sub==='list'?'selected':'')}${button('İhaleler','sub:auction',sub==='auction'?'selected':'')}</div></div>`}
+function marketHeading(){return `<div class="heading terminal-heading"><div><small class="eyebrow">PİYASA</small><h1>${sub==='list'?'İkinci El İlanları':'İhaleler'}</h1></div><div class="tabs">${button('İlanlar','sub:list',sub==='list'?'selected':'')}${button('İhaleler','sub:auction',sub==='auction'?'selected':'')}</div></div>`}
 function range(c){const n=G.market(c,state.day);return money(Math.round(n*.93/1000)*1000)+' – '+money(Math.round(n*1.04/1000)*1000)}
 const bodyStatus={
   clear:{label:'Sorun yok',symbol:'check'},
@@ -124,9 +135,10 @@ const bodyStatus={
   replaced:{label:'Değiştirilmiş',symbol:'replace'},
   unchecked:{label:'Kontrol edilmedi',symbol:'dash'}
 };
-function bodyMap(car,reports){
+function bodyMap(car,reports,scan=false){
   const modes=G.bodyCondition(car,reports);
-  return `<div class="body-report"><div class="body-map" aria-label="Üstten görünüm ve kaporta parçaları">
+  return `<div class="body-report"><div class="body-map ${scan?'scan-active':''}" aria-label="Üstten görünüm ve kaporta parçaları">
+    <span class="nose-marker" aria-hidden="true">ÖN ${icon('arrow')}</span><i class="glass windscreen" aria-hidden="true"></i><i class="glass rear-glass" aria-hidden="true"></i>${scan?'<i class="scan-line" aria-hidden="true"></i>':''}
     ${Object.entries(G.bodyPanels).map(([part,name],i)=>{
       const state=modes[part]||'unchecked', {label,symbol}=bodyStatus[state];
       return `<button type="button" class="body-part ${state}" style="--part-order:${i}" data-part="${part}" data-condition="${state}" aria-label="${name}: ${label}" aria-pressed="false">${icon(symbol)}<span>${name}</span></button>`;
@@ -145,19 +157,25 @@ function reportFinding(car,report){
   }
   return report.finding?'Bulgu · '+G.checks[report.finding]:'Belirti görülmedi';
 }
-function inspectionDialog(car,mode){
+function inspectionDialog(car,mode,scan=false){
   const reports=state.threads[car.id]?.reports||[];
   const heading=mode?'Ekspertiz · '+(G.checks[mode]||'Kapsamlı'):'Ekspertiz raporu';
-  const body=bodyMap(car,reports);
-  const details=`<div class="inspection-result"><h3>${carName(car)}</h3>
-    ${reports.map(report=>row(G.checks[report.mode],reportFinding(car,report))).join('')}
-    ${reports.some(report=>report.mode==='boya')?'':'<p>Kaporta renkleri boya kontrolü yapıldığında görünür.</p>'}</div>`;
-  if(!mode){showDialog(heading,`<div class="inspection-layout">${body}${details}</div>`,{inspection:true});return}
+  const body=bodyMap(car,reports,scan);
+  const sections=[
+    ['Kaporta',reports.filter(report=>report.mode==='boya'),'inspect'],
+    ['Mekanik',reports.filter(report=>['motor','şanzıman','sürüş'].includes(report.mode)),'wrench'],
+    ['Araç kayıtları',reports.filter(report=>['km','şasi','hasar'].includes(report.mode)),'reports']
+  ];
+  const identity=`<div class="report-identity"><h3>${car.year} · ${carName(car)}</h3><span>${carInfo(car)}</span></div>`;
+  const details=`<div class="report-groups">${sections.map(([title,items,symbol])=>`<section><h3>${icon(symbol)}${title}</h3>
+    ${items.length?items.map(report=>row(G.checks[report.mode],reportFinding(car,report))).join(''):'<p>Kontrol edilmedi</p>'}</section>`).join('')}</div>
+    ${reports.some(report=>report.finding)?`<div class="report-estimate">${icon('wrench')}<div><small>Tespit edilen kusur için tahmini onarım</small><b>${money(car.cost)}</b></div></div>`:''}`;
+  if(!mode){showDialog(heading,`<div class="inspection-layout">${identity}${body}${details}</div>`,{inspection:true,label:'Raporu kapat'});return}
   const rev=state.rev;
   const charge=row('Kasadan ödenecek',money(G.inspectionPrice(state,mode)));
-  showDialog(heading,`<div class="inspection-layout">${body}<div>${details}${charge}</div></div>`,
+  showDialog(heading,`<div class="inspection-layout">${identity}${body}${charge}</div>`,
     {inspection:true,label:'Kontrolü başlat',callback:()=>{
-      if(act({type:'inspect',car:car.id,check:mode},rev))inspectionDialog(car);
+      if(act({type:'inspect',car:car.id,check:mode},rev))inspectionDialog(car,null,true);
       return false;
     }});
 }
@@ -177,6 +195,9 @@ modal.addEventListener('click',event=>{
 function carDetail(id){
   const c=G.listings[id-1], t=state.threads[id]||{chat:[],reports:[],offers:[],trust:100}, ended=state.removed.includes(id), evidence=G.contradiction(c,t);
   return `${button('Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)} · ${c.seller}</p></div><b class="big">${money(c.price)}</b></div>
+  ${ended?'':`<div class="trade-bar"><div><small>Satıcı</small><strong>${c.seller}</strong></div><div class="button-group">
+    ${button(t.reports.length?'Raporu aç':'Ekspertiz başlat',t.reports.length?'inspection':'inspect:full')}
+    ${button('Teklif ver','offer','primary')}</div></div>`}
   <div class="detailgrid"><div>${block('İlan bilgileri',`${image(c)}<p>${esc(c.description)}</p>${row('Piyasa tahmini',range(c))}${row('İlan yaşı',(c.age+state.day-1)+' gün')}${row('Hasar beyanı',c.known?'Hasar veya boya beyanı var':'İlanda belirtilmemiş')}`)}
   ${block('Satıcıyla görüş',`${t.chat.map(x=>`<div class="chat"><b>${G.questions[x.question]}</b><p>${esc(x.answer)}</p></div>`).join('')}
   ${ended?'':Object.keys(G.questions).filter(q=>!t.chat.some(x=>x.question===q)).map(q=>button(G.questions[q],'ask:'+q)).join(' ')}`)}</div>
@@ -189,19 +210,42 @@ function carDetail(id){
   ${t.reply?row(esc(t.reply),t.counter?money(t.counter):''):''}
   ${ended?'<p>Araç galeriye alındı.</p>':`<div class="button-group">${button('Teklif ver','offer')}${button('Son fiyatı sor','last')}${button('Vazgeç','back')}${t.reports.some(r=>r.finding)&&!t.evidence?button(evidence?'Çelişkiyi göster':'Rapor bulgusunu göster','evidence'):''}${button('Satın al · '+money(t.counter||c.price),'buy','primary')}</div>`}`)}</div></div>`;
 }
+function stockValue(v){
+  const c=G.listings[v.car-1];
+  const deduction=v.known?c.cost*(1-v.quality)+(['şasi','hasar','km'].includes(c.issue)?c.value*.06:0):0;
+  return Math.max(1000,Math.round((G.market(c,state.day)-deduction)/1000)*1000);
+}
+function stockCost(v){return v.price+v.inspection+v.repairs+v.listingFee}
 function garage(){
-  return `<div class="heading"><div><h1>Galerim</h1><p>${state.inventory.length} araç · ${state.capacity} park yeri · ${state.rep} itibar</p></div></div>
-  <div class="cards">${state.inventory.map(v=>{
-    const c=G.listings[v.car-1];return `<article class="card">${image(c)}<div class="carbody"><h2>${carName(c)}</h2><p>${v.repair?'Tamirde':v.ad?'Satışta':'Stokta'} · ${state.day-v.day} gün · ${money(v.price)}</p>${button('Araç dosyası','stock:'+v.id,'secondary wide')}</div></article>`;
-  }).join('')||empty('Stok boş','Piyasa veya ihaleden aldığın araçlar burada görünür.')}</div>
-  ${block('Galeri yönetimi',`${row('Segmentler',state.rep>=49?'Binek, SUV, ticari ve premium':'Premium araçlar 49 itibarda açılır')}${row('Çalışan',state.staff?'Ekspertiz ve ilan paketlerinde %20 tasarruf':'43 itibarda açılır')}${row('Kira',money(state.lean?4800:7500)+' / hafta')}
-  <div class="button-group">${state.capacity<9?button('Kapasiteyi artır · 35.000 TL','expand'):''}${!state.staff?button('Çalışan işe al · 8.000 TL','hire'):''}${!state.lean?button('Masrafları kıs','lean'):''}</div>`)}`;
+  const stock=state.inventory;
+  const capacity=state.capacity-stock.length;
+  return `<div class="heading terminal-heading"><div><small class="eyebrow">STOK VE İŞLETME</small><h1>Galerim</h1></div>
+    <p>${state.rep} itibar · ${capacity} boş park yeri</p></div>
+  <div class="instrument-strip">
+    <div>${icon('wallet')}<span>Stoka bağlanan<strong>${money(stock.reduce((n,v)=>n+stockCost(v),0))}</strong></span></div>
+    <div>${icon('reports')}<span>Tahmini stok değeri<strong>${money(stock.reduce((n,v)=>n+stockValue(v),0))}</strong></span></div>
+    <div>${icon('garage')}<span>Satışta<strong>${stock.filter(v=>v.ad).length} / ${stock.length}</strong></span></div>
+  </div>
+  <div class="cards garage-cards">${stock.map(v=>{
+    const c=G.listings[v.car-1], status=v.repair?'Tamirde':v.ad?'Satışta':'Stokta';
+    return `<article class="card">${image(c,`<span class="photo-tag">${status}</span>`)}<div class="carbody"><h2>${carName(c)}</h2><p>${state.day-v.day} gündür stokta · ${money(v.price)}</p>${button('Araç dosyası','stock:'+v.id,'secondary wide')}</div></article>`;
+  }).join('')}${capacity?`<section class="panel empty-bay">${icon('garage')}<h2>${capacity} boş park yeri</h2>${button('İlanlara git','nav:market')}</section>`:''}</div>
+  <div class="detailgrid management-grid">
+    ${block('Galeri yönetimi',`${row('Segmentler',state.rep>=49?'Binek, SUV, ticari ve premium':'Premium araçlar 49 itibarda açılır')}${row('Haftalık kira',money(state.lean?4800:7500))}
+    <div class="button-group">${state.capacity<9?button('Kapasiteyi artır · 35.000 TL','expand'):''}${!state.lean?button('Masrafları kıs','lean'):''}</div>`)}
+    ${block('Ekip',`<div class="role-card"><span class="role-mark">${icon('inspect')}</span><div><h3>Galeri asistanı</h3><p>Ekspertiz ve ilan paketlerinde %20 tasarruf.</p></div></div>
+    ${row('Haftalık maaş',money(4500))}
+    ${state.staff?row('Kadro','Aktif'):state.rep<43?row('Kadro','43 itibarda açılır'):button('Çalışan işe al · 8.000 TL','hire','primary')}`)}
+  </div>`;
 }
 function stockDetail(id){
   const v=state.inventory.find(x=>x.id===id);
   if(!v)return garage();
   const c=G.listings[v.car-1];
   return `${button('Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)}</p></div></div>
+  <div class="instrument-strip"><div>${icon('wallet')}<span>Araç maliyeti<strong>${money(stockCost(v))}</strong></span></div>
+    <div>${icon('reports')}<span>Tahmini değer<strong>${money(stockValue(v))}</strong></span></div>
+    <div>${icon('garage')}<span>Stok süresi<strong>${state.day-v.day} gün</strong></span></div></div>
   <div class="detailgrid"><div>${block('Araç dosyası',`${image(c)}${row('Alış',money(v.price))}${row('Ekspertiz',money(v.inspection))}${row('Onarım',money(v.repairs))}${row('İlan gideri',money(v.listingFee))}${row('Stokta geçen süre',(state.day-v.day)+' gün')}${row('Kusur',v.known?G.checks[c.issue]:'Satın alımdan sonra teşhis edilebilir')}${row('Onarım kapsamı','%'+Math.round(v.quality*100))}`)}
   ${block('Onarım',v.repair?row('Bitmemiş işlem · '+v.repair.plan,G.dayLabel(v.repair.due)):v.quality>=1?'<p>Onarım tamamlandı. Varsa geçmiş hasar kaydı araç dosyasında kalır.</p>':
     `${!v.known?'<p>Servis ön tanısı · '+G.checks[c.issue]+'</p>':''}${Object.keys(G.repairPlans).filter(p=>G.repairPlans[p][2]>v.quality).map(p=>{const [cost,days,quality]=G.repairPrice(v,p);return row(p+' · '+days+' gün · %'+quality*100,button(money(cost),'repair:'+p))}).join('')}`)}
@@ -212,19 +256,103 @@ function stockDetail(id){
 function messages(){
   return `<div class="heading"><div><h1>Mesajlar</h1><p>Satıcı görüşmeleri ve alıcı teklifleri.</p></div></div>${block('Görüşmeler',Object.entries(state.threads).map(([id,t])=>row(carName(G.listings[id-1]),button(t.chat.length+' mesaj','car:'+id))).join('')||'<p>İlan detayından satıcıya soru sorabilirsin.</p>')}${block('Alıcılar',state.inventory.filter(v=>v.offers.length).map(v=>row(carName(G.listings[v.car-1]),button(v.offers.length+' teklif','stock:'+v.id))).join('')||'<p>Bekleyen alıcı teklifi yok.</p>')}`;
 }
+const loanDescriptions={
+  standard:'Haftalık taksitle işletme nakdi',
+  stock:'Stoktaki aracı teminat göster',
+  overdraft:'Üç oyun günlük nakit desteği'
+};
+function bankOverview(){
+  const exposure=state.loans.reduce((sum,l)=>sum+l.principal,0);
+  const limit=G.quote(state,'standard',0,4).limit;
+  const scoreTone=state.score>=70?'positive':state.score>=40?'warm':'warning';
+  return `<section class="bank-instrument"><div class="credit-meter ${scoreTone}" style="--score:${state.score}%">
+    <div><b>${state.score}</b><small>Kredi notu</small></div></div>
+    <div class="bank-limit"><span class="eyebrow">İŞLETME KREDİSİ</span><strong>${money(limit)}</strong><small>Hesaplanan üst limit</small></div>
+    <div class="bank-numbers"><div><small>Kalan anapara</small><b>${money(exposure)}</b></div><div><small>Açık kredi</small><b>${state.loans.length}</b></div></div>
+    ${button('Kredileri gör','bank:credit','secondary')}</section>`;
+}
+function loanDialog(kind){
+  const rev=state.rev;
+  const max=G.quote(state,kind,0,4).limit;
+  const initial=Math.min(max||100000,kind==='overdraft'?30000:100000);
+  const term=kind==='overdraft'?'<p>Vade · 3 oyun günü</p>':select('Haftalık taksit','term',[[2,'2 taksit'],[4,'4 taksit'],[6,'6 taksit']],4);
+  const collateral=kind==='stock'?select('Teminat aracı','vehicle',[['','Araç seç'],...state.inventory.map(v=>[v.id,carName(G.listings[v.car-1])])]):'';
+  showDialog(kinds[kind],`<div class="finance-layout"><div class="finance-form"><p>${loanDescriptions[kind]}</p>
+    ${field('Kredi tutarı (TL)','amount',initial)}<label>Tutarı ayarla<input name="slider" type="range" min="1" max="${max||initial}" value="${initial}" step="1"></label>
+    ${term}${collateral}</div><div class="finance-summary" data-loan-preview></div></div>`,{
+    wide:true,label:'Krediyi kullan',callback:data=>act({type:'borrow',kind,amount:Number(data.amount),term:Number(data.term||2),vehicle:data.vehicle},rev)
+  });
+  const form=modal.querySelector('form');
+  function update(event){
+    if(event?.target.name==='slider')form.elements.amount.value=form.elements.slider.value;
+    const amount=Number(form.elements.amount.value);
+    const q=G.quote(state,kind,amount,Number(form.elements.term?.value||2),form.elements.vehicle?.value);
+    form.elements.slider.max=Math.max(1,q.limit);
+    form.elements.slider.value=Math.min(q.limit,amount);
+    form.querySelector('button[type=submit]').disabled=Boolean(q.rejection)||amount<1;
+    const first=q.schedule[0];
+    form.querySelector('[data-loan-preview]').innerHTML=`
+      <div class="finance-head"><small>Toplam geri ödeme</small><strong>${money(q.total)}</strong></div>
+      ${row('Güncel limit',money(q.limit))}
+      ${row('Dönem faizi','%'+(q.rate*100).toLocaleString('tr-TR',{maximumFractionDigits:2}))}
+      ${row('Masraf',money(q.fee))}
+      ${row('Kasaya geçecek',money(amount-q.fee))}
+      ${row('İlk taksit · '+G.dayLabel(first.due),money(first.principal+first.interest))}
+      <details><summary>Taksit planı</summary>${q.schedule.map(x=>row(G.dayLabel(x.due),money(x.principal+x.interest))).join('')}</details>
+      ${q.rejection?`<p class="notice">${esc(q.rejection)}</p>`:''}`;
+  }
+  form.addEventListener('input',update);
+  update();
+}
+function listingDialog(v){
+  const car=G.listings[v.car-1], value=stockValue(v), rev=state.rev;
+  const options=[['Hızlı satış',.94,'Daha düşük fiyat'],['Dengeli',1,'Tahmini piyasa'],['Yüksek marj',1.09,'Daha yüksek fiyat']];
+  showDialog('Satış ilanı · '+carName(car),`<div class="finance-layout">
+    <div class="finance-form">${field('İlan fiyatı (TL)','amount',v.ad?.ask||value)}
+    <div class="price-options">${options.map(([label,ratio,note])=>{
+      const amount=Math.round(value*ratio/1000)*1000;
+      return `<button type="button" data-price="${amount}"><b>${label}</b><strong>${money(amount)}</strong><small>${note}</small></button>`;
+    }).join('')}</div>
+    <label>Açıklama<textarea name="description" maxlength="500">${esc(v.ad?.description)}</textarea></label></div>
+    <div class="finance-summary"><div class="finance-head"><small>Bu fiyata satılırsa araç sonucu</small><strong data-profit></strong></div>
+    ${row('Tahmini piyasa',money(value))}${row('Mevcut araç maliyeti',money(stockCost(v)))}
+    ${select('Fotoğraf paketi','package',Object.keys(G.packages).map(p=>[p,p+' · '+money(G.listingPrice(state,p))]),v.ad?.package)}
+    <label class="check"><input name="disclosed" type="checkbox" ${v.ad?.disclosed?'checked':''}> Mevcut kusuru ve geçmiş hasarı ilanda belirt</label>
+    ${v.known?`<p>${icon('inspect')} Dosyada kayıtlı bulgu · ${G.checks[car.issue]}</p>`:''}</div></div>`,
+    {wide:true,label:'Yayınla',callback:d=>act({type:'list',id:v.id,amount:Number(d.amount),package:d.package,description:d.description,disclosed:d.disclosed==='on'},rev)});
+  const form=modal.querySelector('form');
+  function update(){
+    const amount=Number(form.elements.amount.value);
+    const profit=amount-stockCost(v)-G.listingPrice(state,form.elements.package.value);
+    const output=form.querySelector('[data-profit]');
+    output.className=profit>=0?'positive':'warning';
+    output.textContent=(profit>0?'+':'')+money(profit);
+    form.querySelector('button[type=submit]').disabled=amount<1;
+    form.querySelectorAll('[data-price]').forEach(choice=>choice.setAttribute('aria-pressed',String(Number(choice.dataset.price)===amount)));
+  }
+  form.addEventListener('input',update);
+  form.addEventListener('change',update);
+  form.addEventListener('click',event=>{
+    const choice=event.target.closest('[data-price]');
+    if(!choice)return;
+    form.elements.amount.value=choice.dataset.price;
+    update();
+  });
+  update();
+}
 function bank(){
   const tabs=[['overview','Hesaplar'],['credit','Krediler'],['ledger','Hareketler']];
   return `<div class="heading"><div><h1>Banka</h1><p>Kredi notu ${state.score}/100 · ${state.paid} başarılı ödeme</p></div>
   <div class="tabs">${tabs.map(([k,n])=>button(n,'bank:'+k,bankTab===k?'selected':'')).join('')}</div></div>`
   + (bankTab==='ledger'?block('Hesap hareketleri',state.ledger.map(x=>row('Gün '+x.day+' · '+esc(x.label),money(x.amount))).join('')||'<p>Henüz işlem yok.</p>'):
-  bankTab==='credit'?`${block('Kredi başvurusu',Object.entries(kinds).map(([k,n])=>row(n,button('Teklifi hesapla','loan:'+k))).join(''))}
+  bankTab==='credit'?`<div class="credit-products">${Object.entries(kinds).map(([k,n])=>`<button type="button" class="credit-product" data-act="loan:${k}">${icon(k==='stock'?'garage':k==='overdraft'?'wallet':'bank')}<span><b>${n}</b><small>${loanDescriptions[k]}</small></span>${icon('arrow')}</button>`).join('')}</div>
   ${block('Açık krediler',state.loans.map(l=>`<div class="quote"><h3>${kinds[l.kind]}</h3>${row('Kalan anapara',money(l.principal))}
   ${l.vehicle?row('Teminat',carName(G.listings[state.inventory.find(v=>v.id===l.vehicle).car-1])):''}
   ${l.schedule.map(x=>row(G.dayLabel(x.due),money(x.principal)+' anapara · '+money(x.interest)+' faiz')).join('')}
   ${l.late?row('Gecikme bedeli',money(l.penalty)):l.schedule[0].due<=state.day?row('Durum','Ek süre · '+G.dayLabel(l.schedule[0].due+2)):''}
   <div class="button-group">${button('Taksiti öde','pay:'+l.id)}${button('Erken kapat','close:'+l.id)}
   ${button('Otomatik ödeme '+(l.auto?'açık':'kapalı'),'auto:'+l.id)}${l.late&&!l.restructured?button('Yapılandır','restructure:'+l.id):''}</div></div>`).join('')||'<p>Açık kredi bulunmuyor.</p>')}`:
-  `<div class="detailgrid"><div>${block('Kasa ve vadesiz',row('Kasa',money(state.cash))+row('Vadesiz hesap',money(state.checking))+(G.held(state)?row('İhale için ayrılan',money(G.held(state))):'')+
+  `${bankOverview()}<div class="detailgrid"><div>${block('Kasa ve vadesiz',row('Kasa',money(state.cash))+row('Vadesiz hesap',money(state.checking))+(G.held(state)?row('İhale için ayrılan',money(G.held(state))):'')+
   `<div class="button-group">${button('Vadesize yatır','transfer:in','primary')}${button('Kasaya çek','transfer:out')}</div>`)}
   ${block('Vadeli mevduat',`${row('Toplam anapara',money(state.deposits.reduce((n,d)=>n+d.amount,0)))}
   ${state.deposits.map(d=>`<div class="quote">${row(G.dayLabel(d.due),money(d.amount+d.interest))}${button('Erken çek','withdraw:'+d.id)}</div>`).join('')}${button('Mevduat aç','deposit','primary')}`)}</div><div>
@@ -281,10 +409,7 @@ root.addEventListener('click',e=>{
       const [amount,days,quality]=G.repairPrice(v,arg);
       transact(arg+' onarım',row('Kasadan ödenecek',money(amount))+row('Teslim',G.dayLabel(state.day+days))+row('Kusur ve kapsam',G.checks[G.listings[v.car-1].issue]+' · %'+quality*100),{type:'repair',id:v.id,plan:arg});break;
     }
-    case 'listcar':confirm('Satış ilanı',field('İlan fiyatı (TL)','amount',v.ad?.ask||G.market(G.listings[v.car-1],state.day))+
-      select('Fotoğraf paketi','package',Object.keys(G.packages).map(p=>[p,p+' · '+money(G.listingPrice(state,p))]),v.ad?.package)+
-      `<label>Açıklama<textarea name="description" maxlength="500">${esc(v.ad?.description)}</textarea></label><label class="check"><input name="disclosed" type="checkbox" ${v.ad?.disclosed?'checked':''}> Mevcut kusuru ve geçmiş hasarı ilanda belirt</label>`,
-      (d,rev)=>act({type:'list',id:v.id,amount:Number(d.amount),package:d.package,description:d.description,disclosed:d.disclosed==='on'},rev),'Yayınla');break;
+    case 'listcar':listingDialog(v);break;
     case 'counter':confirm('Alıcıya karşı teklif',field('Karşı teklif (TL)','amount',v.offers.find(o=>o.id===arg).price),(d,rev)=>act({type:'counterBuyer',id:v.id,offer:arg,amount:Number(d.amount)},rev),'Teklifi gönder');break;
     case 'sell':{
       const o=v.offers.find(x=>x.id===arg), l=state.loans.find(x=>x.vehicle===v.id), debt=l?G.early(l,state.day).amount:0;
@@ -303,16 +428,7 @@ root.addEventListener('click',e=>{
       const d=state.deposits.find(x=>x.id===arg);
       transact('Mevduatı erken çek',row('Vadesize dönecek tutar',money(d.amount))+row('Kaybedilecek faiz',money(d.interest)),{type:'withdraw',id:arg});break;
     }
-    case 'loan':confirm(kinds[arg],field('Talep edilen tutar (TL)','amount',arg==='overdraft'?30000:100000)+
-      (arg==='overdraft'?'<p>Vade · 3 oyun günü</p>':select('Haftalık taksit','term',[[2,'2 taksit'],[4,'4 taksit'],[6,'6 taksit']],4))+
-      (arg==='stock'?select('Teminat aracı','vehicle',[['','Araç seç'],...state.inventory.map(v=>[v.id,carName(G.listings[v.car-1])])]):''),(d,rev)=>{
-      const amount=Number(d.amount), term=Number(d.term||2), q=G.quote(state,arg,amount,term,d.vehicle), currency=q.schedule[0];
-      confirm('Kredi teklifi',row('Limit',money(q.limit))+row('Dönem faizi','%'+(q.rate*100).toLocaleString('tr-TR',{maximumFractionDigits:2}))+row('Başvuru masrafı',money(q.fee))+
-        row('Kasaya geçecek net tutar',money(amount-q.fee))+row('İlk ödeme tarihi',G.dayLabel(currency.due))+
-        q.schedule.map((x,i)=>row((i+1)+'. taksit · '+G.dayLabel(x.due),money(x.principal+x.interest))).join('')+
-        row('Toplam geri ödeme ve masraf',money(q.total))+(q.rejection?`<p class="notice">${esc(q.rejection)}</p>`:''),
-        ()=>q.rejection?true:act({type:'borrow',amount,term,kind:arg,vehicle:d.vehicle},rev),q.rejection?'Kapat':'Krediyi kullan');return false;
-    },'Teklifi göster');break;
+    case 'loan':loanDialog(arg);break;
     case 'auto':act({type:'auto',id:arg});break;
     case 'pay':case 'close':{
       const q=G.early(loan,state.day), x=loan.schedule[0], early=cmd==='close';
