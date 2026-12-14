@@ -16,9 +16,11 @@ const row=(name,value)=>`<div class="line"><span>${name}</span><strong>${value}<
 const block=(title,html)=>`<section class="panel"><h2>${title}</h2>${html}</section>`;
 const empty=(title,body)=>block(title,`<p>${body}</p>`);
 const carName=c=>esc(c.brand+' '+c.model);
-const image=c=>`<div class="photo"><img src="photos/${c.id}.jpg" alt="${carName(c)} temsili görseli" loading="lazy"></div>`;
+const image=c=>`<div class="photo"><img src="photos/${c.photo||c.id}.jpg" alt="${carName(c)} temsili görseli" loading="lazy"></div>`;
 const carInfo=c=>`${c.year} · ${number(c.km)} km · ${c.region}`;
-function notify(msg){toast.textContent=msg;toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),3800)}
+function notify(msg){
+  if(modal.open){const error=modal.querySelector('[role="alert"]');error.textContent=msg;error.hidden=false;return}
+  toast.textContent=msg;toast.classList.add('visible');clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.classList.remove('visible'),3800)}
 function act(payload,revision=state.rev){
   try{
     const current=load();
@@ -29,7 +31,7 @@ function act(payload,revision=state.rev){
 }
 function confirm(title,markup,callback,label='Onayla'){
   const rev=state.rev;
-  modal.innerHTML=`<form method="dialog"><div class="dialog-head"><h2>${title}</h2><button type="button" class="icon" aria-label="Kapat">×</button></div>${markup}<button class="primary wide" type="submit">${label}</button></form>`;
+  modal.innerHTML=`<form method="dialog"><div class="dialog-head"><h2>${title}</h2><button type="button" class="icon" aria-label="Kapat">×</button></div>${markup}<p class="notice" role="alert" hidden></p><button class="primary wide" type="submit">${label}</button></form>`;
   modal.querySelector('.icon').onclick=()=>modal.close();
   modal.querySelector('form').onsubmit=e=>{
     e.preventDefault();
@@ -59,10 +61,10 @@ function market(){
     const c=G.listings[a.car-1], b=state.bids[a.id], result=state.auctionHistory[a.id];
     return block(carName(c),`${image(c)}${row('Kapanış',G.dayLabel(a.due))}${row('Açılış teklifi',money(a.start))}
       <p>İnceleme raporu · ${G.checks[c.issue]} kusuru kaydedildi. Tahmini onarım ${money(c.cost)}.</p>
-      ${row('Teklif geçmişi',b?.history.map(x=>'Gün '+x.day+' · '+money(x.max)).join('<br>')||'Henüz teklif yok')}
-      ${result?row('Sonuç',result.won?'Kazanıldı · '+money(result.price):'Kapandı') : button('Maksimum teklif','bid:'+a.id,'primary')}`);
+      ${row('Teklif geçmişi',(b?.history||result?.history)?.map(x=>'Gün '+x.day+' · '+money(x.max)).join('<br>')||'Henüz teklif yok')}
+      ${result?row('Sonuç',result.won?'Kazanıldı · '+money(result.price):'Kapandı · '+money(result.closing)) : button('Maksimum teklif','bid:'+a.id,'primary')}`);
   }).join('')}</div>`;
-  let pool=G.listings.filter(c=>!state.removed.includes(c.id));
+  let pool=G.listings.filter(c=>!state.removed.includes(c.id)&&(!c.unlock||state.rep>=c.unlock));
   const contains=(v,q)=>String(v).toLocaleLowerCase('tr').includes(q.toLocaleLowerCase('tr'));
   pool=pool.filter(c=>(!filters.brand||contains(c.brand,filters.brand))&&(!filters.model||contains(c.model,filters.model))&&(!filters.year||c.year>=Number(filters.year))&&(!filters.km||c.km<=Number(filters.km))&&(!filters.price||c.price<=Number(filters.price))&&(!filters.region||c.region===filters.region)&&(!filters.damage||(filters.damage==='known')===c.known));
   const order={price:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,year:(a,b)=>b.year-a.year,km:(a,b)=>a.km-b.km,age:(a,b)=>a.age-b.age,brand:(a,b)=>a.brand.localeCompare(b.brand,'tr'),model:(a,b)=>a.model.localeCompare(b.model,'tr'),region:(a,b)=>a.region.localeCompare(b.region,'tr'),damage:(a,b)=>Number(a.known)-Number(b.known)};
@@ -94,7 +96,7 @@ function garage(){
   <div class="cards">${state.inventory.map(v=>{
     const c=G.listings[v.car-1];return `<article class="card">${image(c)}<div class="carbody"><h2>${carName(c)}</h2><p>${v.repair?'Tamirde':v.ad?'Satışta':'Stokta'} · ${state.day-v.day} gün · ${money(v.price)}</p>${button('Araç dosyası','stock:'+v.id,'secondary wide')}</div></article>`;
   }).join('')||empty('Stok boş','Piyasa veya ihaleden aldığın araçlar burada görünür.')}</div>
-  ${block('Galeri yönetimi',`${row('Segmentler',state.rep>=46?'Binek, SUV ve ticari':'Binek, SUV ve ticari ilanları')}${row('Çalışan',state.staff?'Ekspertiz ve ilan paketlerinde %20 tasarruf':'43 itibarda açılır')}${row('Kira',money(state.lean?4800:7500)+' / hafta')}
+  ${block('Galeri yönetimi',`${row('Segmentler',state.rep>=49?'Binek, SUV, ticari ve premium':'Premium araçlar 49 itibarda açılır')}${row('Çalışan',state.staff?'Ekspertiz ve ilan paketlerinde %20 tasarruf':'43 itibarda açılır')}${row('Kira',money(state.lean?4800:7500)+' / hafta')}
   <div class="button-group">${state.capacity<9?button('Kapasiteyi artır · 35.000 TL','expand'):''}${!state.staff?button('Çalışan işe al · 8.000 TL','hire'):''}${!state.lean?button('Masrafları kıs','lean'):''}</div>`)}`;
 }
 function stockDetail(id){
@@ -104,7 +106,7 @@ function stockDetail(id){
   return `${button('← Geri','back','text-btn')}<div class="heading"><div><h1>${carName(c)}</h1><p>${carInfo(c)}</p></div></div>
   <div class="detailgrid"><div>${block('Araç dosyası',`${image(c)}${row('Alış',money(v.price))}${row('Ekspertiz',money(v.inspection))}${row('Onarım',money(v.repairs))}${row('İlan gideri',money(v.listingFee))}${row('Stokta geçen süre',(state.day-v.day)+' gün')}${row('Kusur',v.known?G.checks[c.issue]:'Satın alımdan sonra teşhis edilebilir')}${row('Onarım kapsamı','%'+Math.round(v.quality*100))}`)}
   ${block('Onarım',v.repair?row('Bitmemiş işlem · '+v.repair.plan,G.dayLabel(v.repair.due)):v.quality>=1?'<p>Onarım tamamlandı. Varsa geçmiş hasar kaydı araç dosyasında kalır.</p>':
-    `${!v.known?'<p>Servis ön tanısı · '+G.checks[c.issue]+'</p>':''}${Object.keys(G.repairPlans).map(p=>{const [cost,days,quality]=G.repairPrice(v,p);return row(p+' · '+days+' gün · %'+quality*100,button(money(cost),'repair:'+p))}).join('')}`)}
+    `${!v.known?'<p>Servis ön tanısı · '+G.checks[c.issue]+'</p>':''}${Object.keys(G.repairPlans).filter(p=>G.repairPlans[p][2]>v.quality).map(p=>{const [cost,days,quality]=G.repairPrice(v,p);return row(p+' · '+days+' gün · %'+quality*100,button(money(cost),'repair:'+p))}).join('')}`)}
   </div><div>${block('Satış ilanı',`${v.repair?'<p class="notice">Onarım tamamlanana kadar satış onaylanamaz.</p>':''}${v.ad?row('İlan fiyatı',money(v.ad.ask))+row('Fotoğraf paketi',esc(v.ad.package))+row('Hasar açıklaması',v.ad.disclosed?'Beyan edildi':'Beyan eklenmedi')+`<p>${esc(v.ad.description)}</p>`:''}
   ${button(v.ad?'İlanı düzenle':'İlan hazırla','listcar','primary')}`)}
   ${block('Alıcı teklifleri',v.offers.map(o=>`<div class="quote">${row(esc(o.name),money(o.price))}${o.reply?`<p>${esc(o.reply)}</p>`:''}<div class="button-group">${o.countered?'':button('Karşı teklif','counter:'+o.id)}${button('Satışı onayla','sell:'+o.id,'primary')}</div></div>`).join('')||'<p>İlan yayına girdikten sonra oyun günlerini ilerlet.</p>')}</div></div>`;

@@ -26,6 +26,15 @@ const listings = rows.map(([brand,model,year,km,price,region,segment,seller,valu
     seller==='Galerici'?'Takasla geldi. Araç randevuyla görülebilir.':
     i%2?'Yeni araç aldım. Ciddi alıcıyla fiyatı konuşabiliriz.':'Araç aktif kullanılıyor. Evraklar hazır, satışa engel yok.'
 }));
+const premiumRows = [
+  ['Volvo','XC60',2020,83000,710000,'İstanbul','Premium','Galerici',770000,'motor',42000,10],
+  ['Mercedes-Benz','C 200',2019,98000,684000,'Ankara','Premium','Bireysel',748000,'boya',14000,11],
+  ['Audi','A4',2020,86000,696000,'İzmir','Premium','Filo',765000,'şanzıman',39000,4]
+];
+for(const [brand,model,year,km,price,region,segment,seller,value,issue,cost,photo] of premiumRows){
+  listings.push({id:listings.length+1,brand,model,year,km,price,region,segment,seller,value,issue,cost,photo,known:issue==='boya',
+    age:2,unlock:49,description:'Premium segment. Servis kayıtları randevuda incelenebilir.'});
+}
 const checks = {motor:'Motor',şanzıman:'Şanzıman',boya:'Boya',km:'Kilometre',şasi:'Şasi',hasar:'Hasar kaydı',sürüş:'Test sürüşü raporu'};
 const questions = {why:'Neden satıyorsun?',damage:'Ağır hasar var mı?',service:'Bakım kayıtları duruyor mu?'};
 const auctions = [{id:'a1',car:13,start:216000,reserve:252000,due:3},{id:'a2',car:7,start:285000,reserve:346000,due:5}];
@@ -55,6 +64,7 @@ function market(car,day){
 }
 function thread(s,id){return s.threads[id] ||= {chat:[],reports:[],trust:100,offers:[],counter:null,evidence:false,spent:0}}
 function purchase(s,c,price,source,ref){
+  if(c.unlock && s.rep<c.unlock) fail('Bu segment için '+c.unlock+' itibar gerekli.');
   if(s.inventory.length>=s.capacity) fail('Galeride boş yer yok.');
   debit(s,price);
   const t=source==='İlan'?thread(s,c.id):null;
@@ -88,9 +98,10 @@ function early(l,day){
   const interest=next && day>=next.due ? next.interest : 0;
   return {interest,amount:l.principal+interest+(l.penalty||0),saving:l.schedule.reduce((n,x)=>n+x.interest,0)-interest};
 }
-function pay(s,l,all=false){
+function pay(s,l,all=false,fromSale=false){
   const line=l.schedule[0], q=all?early(l,s.day):{interest:line.interest,amount:line.principal+line.interest+(l.penalty||0)};
-  payout(s,q.amount);
+  if(fromSale) debit(s,q.amount);
+  else payout(s,q.amount);
   entry(s,all?'Erken kredi kapama':'Kredi taksiti',-q.amount,q.interest+(l.penalty||0),0,l.vehicle);
   l.principal-=all?l.principal:line.principal;
   l.schedule.shift(); l.penalty=0; l.late=false;
@@ -132,7 +143,7 @@ function advance(s){
     if(a.due!==s.day || s.auctionHistory[a.id]) continue;
     const b=s.bids[a.id]; delete s.bids[a.id];
     const won=Boolean(b && b.max>=a.reserve && s.inventory.length<s.capacity);
-    s.auctionHistory[a.id]={won,price:won?a.reserve:0,day:s.day};
+    s.auctionHistory[a.id]={won,price:won?a.reserve:0,day:s.day,history:b?.history||[],closing:a.reserve};
     if(won) purchase(s,listings[a.car-1],a.reserve,'İhale','v-'+a.id);
     notify(won?'İhale kazanıldı, araç stoka alındı.':'İhale kapandı. Tahsilat yapılmadı.');
   }
@@ -250,8 +261,8 @@ function step(current,a){
       const old=s.bids[lot.id];s.bids[lot.id]={max:n,history:[...(old?.history||[]),{day:s.day,max:n}]};break;
     }
     case 'repair': {
-      if(!v||v.repair||v.ad||v.quality>=1||!repairPlans[a.plan])fail('Bu araca şu anda tamir emri açılamıyor.');
-      const [cost,days,quality]=repairPrice(v,a.plan);debit(s,cost);v.repairs+=cost;v.known=true;
+      if(!v||v.repair||v.quality>=1||!repairPlans[a.plan])fail('Bu araca şu anda tamir emri açılamıyor.');
+      const [cost,days,quality]=repairPrice(v,a.plan);if(quality<=v.quality)fail('Bu seçenek mevcut onarım kapsamını artırmıyor.');debit(s,cost);v.repairs+=cost;v.known=true;
       v.repair={plan:a.plan,due:s.day+days,quality};entry(s,'Onarım · '+listings[v.car-1].model,-cost,0,0,v.id);break;
     }
     case 'list': {
@@ -273,7 +284,7 @@ function step(current,a){
       const o=v?.offers.find(x=>x.id===a.offer);
       if(!o||v.repair)fail('Geçerli teklif ve tamamlanmış işlem gerekli.');
       const secured=s.loans.find(x=>x.vehicle===v.id);
-      s.cash+=o.price;if(secured)pay(s,secured,true);
+      s.cash+=o.price;if(secured)pay(s,secured,true,true);
       const financing=s.ledger.filter(x=>x.vehicle===v.id).reduce((n,x)=>n+x.expense,0);
       const profit=o.price-v.price-v.inspection-v.repairs-v.listingFee;
       const complaint=(!v.ad.disclosed&& (v.quality<1||['hasar','şasi','km'].includes(listings[v.car-1].issue)))?s.day+2:null;
