@@ -122,8 +122,7 @@ function market(){
   const order={price:(a,b)=>a.price-b.price,high:(a,b)=>b.price-a.price,year:(a,b)=>b.year-a.year,km:(a,b)=>a.km-b.km,age:(a,b)=>a.age-b.age,brand:(a,b)=>a.brand.localeCompare(b.brand,'tr'),model:(a,b)=>a.model.localeCompare(b.model,'tr'),region:(a,b)=>a.region.localeCompare(b.region,'tr'),damage:(a,b)=>Number(a.known)-Number(b.known)};
   if(order[sort])pool.sort(order[sort]);
   return `${marketHeading()}<div class="toolbar"><span>${pool.length} ilan</span><div>${button('Filtreler'+(Object.values(filters).some(Boolean)?' •':''),'filters')}${select('','sort',[['recommended','Önerilen'],['price','En düşük fiyat'],['high','En yüksek fiyat'],['year','En yeni model yılı'],['km','En düşük kilometre'],['age','En yeni ilan'],['brand','Marka'],['model','Model'],['region','Bölge'],['damage','Hasar beyanı']],sort)}</div></div>
-  <div class="cards">${pool.map(c=>`<article class="card">${image(c,`<span class="photo-tag">${c.segment}</span><strong class="photo-price">${money(c.price)}</strong>`)}<div class="carbody"><div class="meta"><span>${c.seller}</span><span>${c.age+state.day-1} gündür yayında</span></div>
-    <div class="cartitle"><h2>${carName(c)}</h2></div><div class="subline">${carInfo(c)}</div>
+  <div class="cards">${pool.map(c=>`<article class="card">${image(c,`<span class="photo-tag">${c.segment}</span><strong class="photo-price">${money(c.price)}</strong>`)}<div class="carbody"><div class="cartitle"><h2>${carName(c)}</h2></div><div class="meta"><span>${c.seller}</span><span>${c.age+state.day-1} gündür yayında</span></div><div class="subline">${carInfo(c)}</div>
     <p>${esc(c.description)}</p><div class="market-range"><span>Tahmini piyasa</span><b>${range(c)}</b></div>
     ${button('İlanı incele','car:'+c.id,'secondary wide cardbutton')}</div></article>`).join('')||empty('İlan bulunamadı','Filtreleri değiştirerek tekrar ara.')}</div>`;
 }

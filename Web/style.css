@@ -302,3 +302,9 @@ dialog.inspection,dialog.workspace-dialog{width:min(740px,calc(100% - 24px));bac
   .cards .photo{aspect-ratio:2.15}
   .inspection .dialog-head,.workspace-dialog .dialog-head{position:sticky;top:0;z-index:4;background:var(--surface)}
 }
+.card{position:relative}
+.carbody .cartitle{margin-bottom:5px}
+.card .cardbutton::after{content:"";position:absolute;inset:0}
+.card .cardbutton:active{transform:none}
+.card:active:has(.cardbutton){transform:scale(.988)}
+@media(min-width:740px) and (max-width:850px){.game-date{display:block}}
