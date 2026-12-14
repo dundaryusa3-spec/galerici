@@ -1,7 +1,7 @@
 # galerici
 # Galeri Defteri
 
-iPhone için Türkçe, dikey ekranlı, tek oyunculu galeri yönetim simülasyonu. Oyun, yerel HTML/CSS/JavaScript dosyalarını bir iOS uygulamasında çalıştırır. Görseller paketle gelir. Kaydedilen oyun cihazda tutulur ve takvim **Günü bitir** düğmesiyle ilerler.
+iPhone için Türkçe, yatay ekranlı, tek oyunculu galeri yönetim simülasyonu. Oyun, yerel HTML/CSS/JavaScript dosyalarını bir iOS uygulamasında çalıştırır. Görseller paketle gelir. Kaydedilen oyun cihazda tutulur ve takvim **Günü bitir** düğmesiyle ilerler.
 
 İlk araç için Piyasa'da Volkswagen Golf ilanını aç. Kasayı desteklemek için Banka → Krediler'den işletme kredisi kullanabilirsin. Ekspertiz raporundan sonra indirim iste, aracı al, Galeri'deki araç dosyasından onarımı başlat ve teslim gününü bekle. Daha sonra ilanı yayınla, alıcı teklifini değerlendir ve satıştan sonra banka ödemesini yap. İşletme sonucu Raporlar'da görünür.
 

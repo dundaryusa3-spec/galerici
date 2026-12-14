@@ -15,8 +15,12 @@ jobs:
         run: node --test test/*.test.js
       - name: Xcode projesini oluştur
         run: |
-          brew install xcodegen
-          xcodegen generate
+          curl --fail --location --retry 3 \
+            https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip \
+            --output "$RUNNER_TEMP/xcodegen.zip"
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          ditto -x -k "$RUNNER_TEMP/xcodegen.zip" "$RUNNER_TEMP"
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen" generate
       - name: iPhone sürümünü derle
         run: |
           xcodebuild -project GaleriDefteri.xcodeproj -scheme GaleriDefteri \
