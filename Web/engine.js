@@ -27,9 +27,9 @@ const listings = rows.map(([brand,model,year,km,price,region,segment,seller,valu
     i%2?'Yeni araç aldım. Ciddi alıcıyla fiyatı konuşabiliriz.':'Araç aktif kullanılıyor. Evraklar hazır, satışa engel yok.'
 }));
 const premiumRows = [
-  ['Volvo','XC60',2020,83000,710000,'İstanbul','Premium','Galerici',770000,'motor',42000,10],
+  ['Volvo','XC60',2020,83000,710000,'İstanbul','Premium','Galerici',770000,'motor',42000,15],
   ['Mercedes-Benz','C 200',2019,98000,684000,'Ankara','Premium','Bireysel',748000,'boya',14000,11],
-  ['Audi','A4',2020,86000,696000,'İzmir','Premium','Filo',765000,'şanzıman',39000,4]
+  ['Audi','A4',2020,86000,696000,'İzmir','Premium','Filo',765000,'şanzıman',39000,7]
 ];
 for(const [brand,model,year,km,price,region,segment,seller,value,issue,cost,photo] of premiumRows){
   listings.push({id:listings.length+1,brand,model,year,km,price,region,segment,seller,value,issue,cost,photo,known:issue==='boya',
@@ -121,7 +121,7 @@ function offerBuyer(s,v){
   v.offers.push({id:'o'+s.day,day:s.day,price:Math.min(a.ask,ceiling),name:['Deniz','Mert','Ece'][v.offers.length]});
 }
 function upcoming(s){
-  const date=(s.day%7===0?s.day:s.day+7-s.day%7);
+  const date=s.day+7-s.day%7;
   return [
     {day:date,label:'Galeri kirası',amount:s.lean?4800:7500},
     ...(s.staff?[{day:date,label:'Çalışan maaşı',amount:4500}]:[]),
