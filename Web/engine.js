@@ -19,7 +19,7 @@ const rows = [
 ['Hyundai','i10',2021,64000,249000,'Ankara','Hatchback','Bireysel',279000,'boya',6000]
 ];
 const listings = rows.map(([brand,model,year,km,price,region,segment,seller,value,issue,cost],i)=>({
-  id:i+1,brand,model,year,km,price,region,segment,seller,value,issue,cost,age:1+(i*3)%19,
+  id:i+1,brand,model,year,km,price,region,segment,seller,value,issue,cost,gear:[2,5,7,9,10,11,12,15].includes(i+1)?'Otomatik':'Manuel',age:1+(i*3)%19,
   known:i!==1 && ['boya','hasar','şasi'].includes(issue),
   description:i===1?'Bakımları yapıldı. Soğukken bazen geç vites değiştiriyor. Filo yenilemesi nedeniyle satılık.':
     seller==='Filo'?'Filo yenilemesi nedeniyle satılık. Bakım evrakları mevcut.':
@@ -33,7 +33,123 @@ const premiumRows = [
 ];
 for(const [brand,model,year,km,price,region,segment,seller,value,issue,cost,photo] of premiumRows){
   listings.push({id:listings.length+1,brand,model,year,km,price,region,segment,seller,value,issue,cost,photo,known:issue==='boya',
-    age:2,unlock:49,description:'Premium segment. Servis kayıtları randevuda incelenebilir.'});
+    age:2,gear:'Otomatik',unlock:49,description:'Premium segment. Servis kayıtları randevuda incelenebilir.'});
+}
+const tipVehicles = [
+  {brand:'Toyota',model:'Auris',year:2017,km:106000,price:265000,region:'Ankara',segment:'Hatchback',gear:'Otomatik',value:324000,issue:'boya',cost:9000,photo:8},
+  {brand:'Fiat',model:'Doblo',year:2019,km:132000,price:223000,region:'Bursa',segment:'Ticari',gear:'Manuel',value:304000,issue:'motor',cost:65000,photo:13},
+  {brand:'Hyundai',model:'i20',year:2020,km:71000,price:253000,region:'İzmir',segment:'Hatchback',gear:'Manuel',value:300000,issue:'boya',cost:6500,photo:16}
+];
+const tipTemplates = [
+  {id:'tip-1',start:1,due:5,fee:3500,contact:'Mahalle ustası',hint:'Az kullanılan bir Japon hatchback var. Ev sahibi bu hafta taşınıyor.',foundUntil:4},
+  {id:'tip-2',start:2,due:7,fee:2500,contact:'Nakliyeci',hint:'Kapanan dükkânda ticari araç kalmış. Uzun süredir çalıştırılmamış.',foundUntil:6},
+  {id:'tip-3',start:5,due:10,fee:2000,contact:'Eski müşteri',hint:'Bir tanıdığım küçük aracını elden çıkarıyor. Bugün başka alıcı da bakacak.',foundUntil:8}
+];
+const tips = Array.from({length:8},(_,cycle)=>tipTemplates.map((template,i)=>{
+  const offset=cycle*9;
+  const tip=cycle===0?template:{...template,id:template.id+'-'+cycle,start:template.start+offset,due:template.due+offset,foundUntil:template.foundUntil+offset};
+  const base=tipVehicles[i];
+  const car={...base,year:base.year+cycle%2,km:base.km+cycle*3900,price:base.price+cycle*3500,
+    id:listings.length+1,tip:tip.id,age:1,seller:'Bireysel',known:false,
+    description:'İhbarla ulaşılan araç. Masrafları anlamak için satıcıyla görüşebilirsin.'};
+  listings.push(car);
+  return {...tip,car:car.id};
+})).flat();
+const expansionRows = [
+  ['Ford','Fiesta',2017,112000,246000,'İstanbul','Hatchback','Manuel',275000,'boya',9500],
+  ['Fiat','Panda',2016,125000,209000,'Ankara','Hatchback','Manuel',240000,'motor',27000],
+  ['Opel','Corsa',2020,71000,336000,'İzmir','Hatchback','Otomatik',365000,'şanzıman',38000],
+  ['Toyota','Yaris',2018,84000,318000,'Bursa','Hatchback','Otomatik',352000,'boya',7800],
+  ['Peugeot','208',2021,62000,379000,'Antalya','Hatchback','Otomatik',410000,'motor',32500],
+  ['Honda','Jazz',2016,95000,310000,'Eskişehir','Hatchback','Otomatik',349000,'boya',10500],
+  ['Suzuki','Swift',2019,73000,327000,'İstanbul','Hatchback','Otomatik',361000,'hasar',29000],
+  ['Renault','Mégane',2020,102000,418000,'Bursa','Sedan','Otomatik',465000,'şanzıman',42000],
+  ['Peugeot','301',2018,148000,254000,'Konya','Sedan','Manuel',290000,'km',23000],
+  ['Opel','Astra',2018,121000,346000,'Ankara','Sedan','Otomatik',385000,'motor',43000],
+  ['Hyundai','Elantra',2021,85000,438000,'İzmir','Sedan','Otomatik',482000,'boya',12500],
+  ['Renault','Fluence',2015,187000,242000,'Adana','Sedan','Manuel',286000,'şasi',49000],
+  ['Volkswagen','Passat',2018,149000,582000,'İstanbul','Sedan','Otomatik',640000,'şanzıman',59000],
+  ['Peugeot','508',2020,93000,637000,'Antalya','Sedan','Otomatik',692000,'boya',15000],
+  ['Mazda','3',2017,111000,395000,'Eskişehir','Sedan','Otomatik',443000,'hasar',41500],
+  ['Škoda','Superb',2019,138000,575000,'Konya','Sedan','Otomatik',636000,'motor',57000],
+  ['Suzuki','Vitara',2019,99000,445000,'Bursa','SUV','Otomatik',493000,'boya',13000],
+  ['Renault','Captur',2021,63000,491000,'İzmir','SUV','Otomatik',535000,'motor',31500],
+  ['Peugeot','3008',2020,104000,628000,'İstanbul','SUV','Otomatik',687000,'şanzıman',67000],
+  ['Opel','Mokka',2022,52000,572000,'Ankara','SUV','Otomatik',623000,'boya',16000],
+  ['Ford','Kuga',2018,132000,435000,'Adana','SUV','Otomatik',483000,'şasi',54000],
+  ['Seat','Ateca',2020,97000,558000,'Antalya','SUV','Otomatik',608000,'km',29500],
+  ['Škoda','Karoq',2021,88000,620000,'Eskişehir','SUV','Otomatik',675000,'boya',12000],
+  ['Toyota','C-HR',2021,81000,618000,'İstanbul','SUV','Otomatik',666000,'hasar',51500],
+  ['Fiat','Fiorino',2018,153000,222000,'Konya','Ticari','Manuel',255000,'motor',29000],
+  ['Renault','Kangoo',2019,145000,263000,'Bursa','Ticari','Manuel',297000,'boya',9000],
+  ['Volkswagen','Caddy',2020,118000,391000,'Ankara','Ticari','Manuel',438000,'şanzıman',43500],
+  ['Fiat','Doblo',2022,94000,341000,'İzmir','Ticari','Manuel',382000,'boya',10500],
+  ['Isuzu','D-Max',2018,171000,537000,'Adana','Ticari','Manuel',597000,'şasi',65500],
+  ['Mitsubishi','L200',2019,148000,575000,'Antalya','Ticari','Otomatik',638000,'motor',76000],
+  ['MINI','Cooper',2017,98500,449000,'İstanbul','Hatchback','Otomatik',488000,'motor',46500],
+  ['Alfa Romeo','Giulietta',2018,113000,407000,'İzmir','Hatchback','Otomatik',452000,'şanzıman',51000]
+];
+for(const [i,row] of expansionRows.entries()){
+  const [brand,model,year,km,price,region,segment,gear,value,issue,cost]=row;
+  const seller=['Bireysel','Filo','Galerici'][i%3];
+  listings.push({id:listings.length+1,brand,model,year,km,price,region,segment,gear,value,issue,cost,photo:17+i,
+    age:1+(i*5)%21,seller,known:['boya','şasi','hasar'].includes(issue),description:
+    ['Araç günlük kullanılıyor. Bu ay içinde satmayı düşünüyorum.','Şirket aracı. Servis dökümü görüşmede paylaşılır.','Takastan gelen araç. Kontrol ettirmek isteyen alıcı görüşebilir.'][i%3]});
+}
+const orderTemplates = [
+  {slot:0,name:'Selin',segment:'Hatchback',model:'Clio',gear:'Otomatik',minYear:2018,maxKm:100000,budget:365000,window:5},
+  {slot:3,name:'Kemal',segment:'SUV',gear:'Otomatik',minYear:2017,maxKm:140000,budget:520000,window:6},
+  {slot:6,name:'İpek',segment:'Sedan',gear:'Otomatik',minYear:2016,maxKm:160000,budget:480000,window:6}
+];
+const workshops = {
+  local:{name:'Mahalle Servisi',factor:.84,days:1,warranty:0},
+  express:{name:'Hızlı Servis',factor:1.15,days:-2,warranty:0},
+  guaranteed:{name:'Garantili Atölye',factor:1.12,days:0,warranty:7}
+};
+function activeOrders(s){
+  const cycle=Math.floor((s.day-1)/9);
+  return [cycle-1,cycle].filter(index=>index>=0).flatMap(index=>orderTemplates.map(template=>{
+    const start=1+index*9+template.slot;
+    const id='order-'+index+'-'+template.slot;
+    return {...template,id,start,due:start+template.window-1,budget:template.budget+index*3500,
+      completed:s.orderResults?.[id]||null};
+  })).filter(o=>o.start<=s.day && o.due>=s.day);
+}
+function matchesOrder(v,o){
+  const car=listings[v.car-1];
+  return car.segment===o.segment&&(!o.model||car.model===o.model)&&car.gear===o.gear&&car.year>=o.minYear&&car.km<=o.maxKm;
+}
+function visibleListing(s,c){
+  return Boolean(c && !s.removed.includes(c.id) && (!c.unlock||s.rep>=c.unlock) &&
+    (!c.tip||s.tipResults?.[c.tip]?.found&&s.day<=tips.find(t=>t.id===c.tip).due));
+}
+function stockPressure(s,v){
+  const days=s.day-v.day;
+  return {days,discount:Math.min(.16,Math.max(0,days-7)*.006)};
+}
+function stockAuctionQuote(s,v){
+  const c=listings[v.car-1], {discount}=stockPressure(s,v);
+  const condition=market(c,s.day)-round(c.cost*(1-v.quality))-(hasHistory(c)?round(c.value*.06):0);
+  const guide=Math.max(1000,round(condition*(1-discount)*.88/1000)*1000);
+  return {guide,fee:2500,due:s.day+2,debt:securedPayoff(s,v)};
+}
+function hasHistory(c){return ['hasar','şasi','km'].includes(c.issue)}
+function securedPayoff(s,v){
+  const loan=s.loans.find(l=>l.vehicle===v.id);
+  return loan?early(loan,s.day).amount:0;
+}
+function comparisonQuote(s,c){
+  const t=s.threads[c.id];
+  const confirmed=Boolean(c.known||t?.reports.some(r=>r.finding===c.issue));
+  const price=t?.counter||c.price;
+  const repair=confirmed?[c.cost,c.cost]:[0,round(c.value*.2/1000)*1000];
+  const credit=quote(s,'standard',Math.max(0,price-(s.cash-held(s))),4);
+  const principal=Math.max(0,price-(s.cash-held(s)));
+  const finance=credit.total-principal;
+  const value=market(c,s.day)-(confirmed&&hasHistory(c)?round(c.value*.06):0);
+  const costs=price+(t?.spent||0)+finance;
+  return {price,repair,finance,principal,confirmed,rejection:principal?credit.rejection:null,
+    low:round(value*.93)-costs-repair[1],high:round(value*1.04)-costs-repair[0]};
 }
 const checks = {motor:'Motor',şanzıman:'Şanzıman',boya:'Boya',km:'Kilometre',şasi:'Şasi',hasar:'Hasar kaydı',sürüş:'Test sürüşü raporu'};
 const bodyPanels = {
@@ -66,7 +182,7 @@ const repairPlans = {Ekonomik:[.72,2,.65],Standart:[1,3,1],Kaliteli:[1.26,4,1]};
 const dayLabel = day => new Date(Date.UTC(2026,10,2+day-1)).toLocaleDateString('tr-TR',{timeZone:'UTC',day:'numeric',month:'long'});
 const round = Math.round;
 const initial = () => ({version:1,rev:0,day:1,cash:285000,checking:20000,deposits:[],loans:[],score:54,rep:40,paid:0,capacity:3,
-  inventory:[],sales:[],removed:[],threads:{},ledger:[],bids:{},auctionHistory:{},notices:[],ops:[],staff:false,lean:false,theme:'dark',appearance:1});
+  inventory:[],sales:[],removed:[],threads:{},ledger:[],bids:{},auctionHistory:{},notices:[],ops:[],staff:false,lean:false,theme:'dark',appearance:1,orderResults:{},tipResults:{},stockAuctions:[]});
 const fail = message => {throw new Error(message)};
 function integer(n){ if(!Number.isSafeInteger(n)||n<=0) fail('Geçerli bir tutar gir.'); return n }
 function held(s){return Object.values(s.bids).reduce((n,b)=>n+b.max,0)}
@@ -133,10 +249,10 @@ function pay(s,l,all=false,fromSale=false){
 }
 function offerBuyer(s,v){
   const c=listings[v.car-1], a=v.ad;
-  if(!a||v.repair||v.offers.length>=3) return;
+  if(!a||v.repair||v.auction||v.offers.length>=3) return;
   const elapsed=s.day-a.day;
   if(elapsed<1) return;
-  const fair=market(c,s.day)-round(c.cost*(1-v.quality))-(['hasar','şasi','km'].includes(c.issue)?round(c.value*.06):0);
+  const fair=(market(c,s.day)-round(c.cost*(1-v.quality))-(hasHistory(c)?round(c.value*.06):0))*(1-stockPressure(s,v).discount);
   const audience=a.package==='Premium'?1.04:a.package==='Standart'?1.01:.97;
   const ceiling=round(fair*audience*(1+Math.min(elapsed,8)*.004));
   if(a.ask>ceiling*1.32 && elapsed<6) return;
@@ -150,6 +266,9 @@ function upcoming(s){
     ...(s.staff?[{day:date,label:'Çalışan maaşı',amount:4500}]:[]),
     ...s.loans.flatMap(l=>l.schedule.map((x,i)=>({day:x.due,label:'Banka taksiti',amount:x.principal+x.interest+(i===0?(l.penalty||0):0)}))),
     ...s.inventory.filter(v=>v.repair).map(v=>({day:v.repair.due,label:'Tamir teslimi · '+listings[v.car-1].model,amount:0})),
+    ...activeOrders(s).filter(o=>!o.completed).map(o=>({day:o.due,label:'Müşteri siparişi · '+o.name,amount:0})),
+    ...tips.filter(t=>t.start<=s.day&&t.due>=s.day&&!s.tipResults?.[t.id]).map(t=>({day:t.due,label:'İhbar kapanışı · '+t.contact,amount:0})),
+    ...s.inventory.filter(v=>v.auction).map(v=>({day:v.auction.due,label:'Stok ihalesi · '+listings[v.car-1].model,amount:0})),
     ...s.deposits.map(d=>({day:d.due,label:'Mevduat vadesi',amount:0})),
     ...auctions.filter(a=>!s.auctionHistory[a.id]).map(a=>({day:a.due,label:'İhale kapanışı',amount:0}))
   ].sort((a,b)=>a.day-b.day);
@@ -180,8 +299,37 @@ function advance(s){
       notify('Ek süre doldu. Gecikme bedeli eklendi ve kredi notun düştü.');
     }
   }
-  for(const v of s.inventory){
-    if(v.repair?.due===s.day){v.quality=Math.max(v.quality,v.repair.quality);v.repair=null;notify('Tamir tamamlandı · '+listings[v.car-1].model);}
+  for(const v of [...s.inventory]){
+    const c=listings[v.car-1];
+    if(v.repair?.due===s.day){
+      v.quality=Math.max(v.quality,v.repair.quality);
+      if(v.repair.shop&&v.quality===1&&['motor','şanzıman'].includes(c.issue)&&c.id%3===2&&!v.serviceFollowupDone){
+        v.serviceFollowup={due:s.day+4,covered:Boolean(v.repair.warranty>=4)};
+      }
+      if(v.repair.warranty)v.warrantyUntil=s.day+v.repair.warranty;
+      v.repair=null;
+      notify('Tamir tamamlandı · '+c.model);
+    }
+    if(v.serviceFollowup?.due===s.day){
+      if(v.serviceFollowup.covered)notify('Garanti kapsamında ücretsiz tekrar onarım · '+c.model);
+      else {v.quality=.82;notify('Bir arıza tekrar belirti verdi · '+c.model);}
+      v.serviceFollowup=null;
+      v.serviceFollowupDone=true;
+    }
+    if(v.auction?.due===s.day){
+      const {minimum,guide}=v.auction;
+      const bid=round(guide*(.95+((c.id+s.day)%7)*.02)/1000)*1000;
+      const sold=bid>=minimum&&bid>=securedPayoff(s,v);
+      s.stockAuctions.push({car:c.id,day:s.day,bid,minimum,sold});
+      v.auction=null;
+      if(sold){
+        completeSale(s,v,bid,'Stok ihalesi',true);
+        notify('Stok ihalesi satıldı · '+c.model);
+        continue;
+      }
+      notify('Stok ihalesi kapandı, uygun teklif gelmedi · '+c.model);
+    }
+    v.offers=v.offers.filter(o=>s.day-o.day<7);
     offerBuyer(s,v);
   }
   if(s.day%7===0){
@@ -200,9 +348,25 @@ function advance(s){
     notify('Açıklanmayan kusur için şikâyet geldi. İtibar düştü ve telafi masrafı oluştu.');
   }
 }
+function completeSale(s,v,price,channel,disclosed){
+  const c=listings[v.car-1];
+  const secured=s.loans.find(x=>x.vehicle===v.id);
+  s.cash+=price;
+  if(secured)pay(s,secured,true,true);
+  const financing=s.ledger.filter(x=>x.vehicle===v.id).reduce((n,x)=>n+x.expense,0);
+  const profit=price-v.price-v.inspection-v.repairs-v.listingFee;
+  const complaint=!disclosed&&(v.quality<1||hasHistory(c))?s.day+2:null;
+  s.sales.push({id:v.id,car:v.car,day:s.day,price,profit,inspection:v.inspection,financing,complaint,channel});
+  s.inventory=s.inventory.filter(x=>x!==v);
+  s.rep=Math.min(100,s.rep+3);
+  entry(s,channel,price,0,0,v.id);
+}
 function step(current,a){
   if(!a.key || a.rev!==current.rev || current.ops.includes(a.key)) return current;
   const s=structuredClone(current);
+  s.orderResults ||= {};
+  s.tipResults ||= {};
+  s.stockAuctions ||= [];
   const c=listings[a.car-1], v=s.inventory.find(x=>x.id===a.id), l=s.loans.find(x=>x.id===a.id);
   switch(a.type){
     case 'theme': s.theme=s.theme==='light'?'dark':'light'; break;
@@ -238,7 +402,7 @@ function step(current,a){
     case 'overhead': {const n=s.overhead||0;if(!n)fail('Açık işletme borcu yok.');payout(s,n);s.overhead=0;entry(s,'İşletme borcu ödemesi',-n);break;}
     case 'lean': if(s.lean)fail('Giderler zaten kısıldı.');s.lean=true;break;
     case 'ask': {
-      if(!c||s.removed.includes(c.id)||!questions[a.question])fail('İlan veya soru geçersiz.');
+      if(!visibleListing(s,c)||!questions[a.question])fail('İlan veya soru geçersiz.');
       const t=thread(s,c.id);
       if(t.chat.some(x=>x.question===a.question))fail('Bu soruyu zaten sordun.');
       const answer={why:c.seller==='Filo'?'Filoyu yeniliyoruz.':c.seller==='Galerici'?'Takastan geldi.':'Satışı bu hafta bitirmek istiyorum.',
@@ -247,7 +411,7 @@ function step(current,a){
       t.chat.push({question:a.question,answer});break;
     }
     case 'inspect': {
-      if(!c||s.removed.includes(c.id))fail('İlan satışta değil.');
+      if(!visibleListing(s,c))fail('İlan satışta değil.');
       const t=thread(s,c.id), modes=a.check==='full'?Object.keys(checks).slice(0,6):[a.check];
       const fresh=modes.filter(m=>checks[m]&&!t.reports.some(r=>r.mode===m));
       if(!fresh.length)fail('Bu kontrol zaten yapıldı.');
@@ -257,12 +421,12 @@ function step(current,a){
       entry(s,'Ekspertiz · '+c.model,-cost,cost,0,'inspection-'+c.id);break;
     }
     case 'evidence': {
-      if(!c||s.removed.includes(c.id))fail('İlan satışta değil.');
+      if(!visibleListing(s,c))fail('İlan satışta değil.');
       const t=thread(s,c.id);if(t.evidence||!t.reports.some(r=>r.finding))fail('Pazarlık için doğrulanmış kusur gerekli.');
       t.evidence=true;t.trust=Math.min(100,t.trust+12);t.counter=null;break;
     }
     case 'negotiate': {
-      if(!c||s.removed.includes(c.id))fail('İlan satışta değil.');
+      if(!visibleListing(s,c))fail('İlan satışta değil.');
       const t=thread(s,c.id), floor=minimum(c,t);
       if(t.trust<30)fail('Satıcı görüşmeyi kapattı.');
       if(a.last){t.counter=floor;t.reply='Satıcının son fiyatı';break}
@@ -274,7 +438,7 @@ function step(current,a){
       break;
     }
     case 'buy': {
-      if(!c||s.removed.includes(c.id)||thread(s,c.id).trust<30)fail('İlan satışta değil.');
+      if(!visibleListing(s,c)||thread(s,c.id).trust<30)fail('İlan satışta değil.');
       purchase(s,c,thread(s,c.id).counter||c.price,'İlan');break;
     }
     case 'bid': {
@@ -284,16 +448,25 @@ function step(current,a){
       const old=s.bids[lot.id];s.bids[lot.id]={max:n,history:[...(old?.history||[]),{day:s.day,max:n}]};break;
     }
     case 'repair': {
-      if(!v||v.repair||v.quality>=1||!repairPlans[a.plan])fail('Bu araca şu anda tamir emri açılamıyor.');
-      const [cost,days,quality]=repairPrice(v,a.plan);if(quality<=v.quality)fail('Bu seçenek mevcut onarım kapsamını artırmıyor.');debit(s,cost);v.repairs+=cost;v.known=true;
-      v.repair={plan:a.plan,due:s.day+days,quality};entry(s,'Onarım · '+listings[v.car-1].model,-cost,0,0,v.id);break;
+      if(!v||v.repair||v.auction||v.quality>=1||!Object.hasOwn(repairPlans,a.plan)||a.shop&&!Object.hasOwn(workshops,a.shop))fail('Bu araca şu anda tamir emri açılamıyor.');
+      const [cost,days,quality]=repairPrice(v,a.plan,a.shop);if(quality<=v.quality)fail('Bu seçenek mevcut onarım kapsamını artırmıyor.');debit(s,cost);v.repairs+=cost;v.known=true;
+      v.repair={plan:a.plan,due:s.day+days,quality,shop:a.shop||null,warranty:workshops[a.shop]?.warranty||0};entry(s,'Onarım · '+listings[v.car-1].model,-cost,0,0,v.id);break;
     }
     case 'list': {
-      if(!v||!Object.hasOwn(packages,a.package))fail('Araç veya paket geçersiz.');
+      if(!v||v.auction||!Object.hasOwn(packages,a.package))fail('Araç veya paket geçersiz.');
       const price=integer(a.amount), fee=listingPrice(s,a.package);
       debit(s,fee);v.listingFee+=fee;v.offers=[];
       v.ad={ask:price,package:a.package,description:String(a.description||'').slice(0,500),disclosed:Boolean(a.disclosed),day:s.day};
       entry(s,'İlan paketi',-fee,0,0,v.id);break;
+    }
+    case 'revisePrice': {
+      if(!v?.ad||v.auction)fail('Düzenlenebilir satış ilanı bulunamadı.');
+      const price=integer(a.amount);
+      if(price>=v.ad.ask)fail('Yeni tutar güncel ilan fiyatından düşük olmalı.');
+      v.ad.ask=price;
+      v.offers=v.offers.filter(o=>o.price<=price);
+      entry(s,'İlan fiyatı düşürüldü');
+      break;
     }
     case 'counterBuyer': {
       const o=v?.offers.find(x=>x.id===a.offer), price=integer(a.amount);
@@ -305,15 +478,38 @@ function step(current,a){
     }
     case 'sell': {
       const o=v?.offers.find(x=>x.id===a.offer);
-      if(!o||v.repair)fail('Geçerli teklif ve tamamlanmış işlem gerekli.');
-      const secured=s.loans.find(x=>x.vehicle===v.id);
-      s.cash+=o.price;if(secured)pay(s,secured,true,true);
-      const financing=s.ledger.filter(x=>x.vehicle===v.id).reduce((n,x)=>n+x.expense,0);
-      const profit=o.price-v.price-v.inspection-v.repairs-v.listingFee;
-      const complaint=(!v.ad.disclosed&& (v.quality<1||['hasar','şasi','km'].includes(listings[v.car-1].issue)))?s.day+2:null;
-      s.sales.push({id:v.id,car:v.car,day:s.day,price:o.price,profit,inspection:v.inspection,financing,complaint});
-      s.inventory=s.inventory.filter(x=>x!==v);s.rep=Math.min(100,s.rep+3);
-      entry(s,'Araç satışı',o.price,0,0,v.id);break;
+      if(!o||v.repair||v.auction)fail('Geçerli teklif ve tamamlanmış işlem gerekli.');
+      completeSale(s,v,o.price,'Araç satışı',v.ad.disclosed);break;
+    }
+    case 'deliverOrder': {
+      const order=activeOrders(s).find(o=>o.id===a.order&&!o.completed);
+      if(!v||!order||!matchesOrder(v,order)||v.repair||v.auction||v.quality<1)fail('Sipariş için uygun, onarımı tamamlanmış araç gerekli.');
+      if(order.budget<securedPayoff(s,v))fail('Sipariş bedeli teminat borcunu karşılamıyor.');
+      s.orderResults[order.id]={day:s.day,car:v.car};
+      completeSale(s,v,order.budget,'Müşteri siparişi · '+order.name,true);
+      s.rep=Math.min(100,s.rep+2);
+      break;
+    }
+    case 'visitTip': {
+      const tip=tips.find(t=>t.id===a.id);
+      if(!tip||s.day<tip.start||s.day>tip.due||s.tipResults[tip.id])fail('Bu ihbar artık ziyaret edilemiyor.');
+      debit(s,tip.fee);
+      const found=s.day<=tip.foundUntil;
+      s.tipResults[tip.id]={day:s.day,found};
+      if(found)thread(s,tip.car).spent+=tip.fee;
+      entry(s,'İhbar ziyaret gideri',-tip.fee,tip.fee,0,found?'inspection-'+tip.car:null);
+      break;
+    }
+    case 'stockAuction': {
+      const minimum=integer(a.amount);
+      if(!v||v.repair||v.auction||stockPressure(s,v).days<8)fail('Stok ihalesi için en az 8 günlük, işlemde olmayan araç gerekli.');
+      const q=stockAuctionQuote(s,v);
+      if(minimum<q.debt)fail('Alt sınır teminat kapama tutarının altında olamaz.');
+      debit(s,q.fee);v.listingFee+=q.fee;
+      v.auction={minimum,guide:q.guide,due:q.due};
+      v.ad=null;v.offers=[];
+      entry(s,'Stok ihale katılım bedeli',-q.fee,0,0,v.id);
+      break;
     }
     case 'expand': if(s.rep<46||s.capacity>=9)fail('Genişleme için 46 itibar gerekli.');debit(s,35000);s.capacity+=2;entry(s,'Galeri genişletme',-35000,35000);break;
     case 'hire': if(s.rep<43||s.staff)fail('Çalışan için 43 itibar gerekli.');debit(s,8000);s.staff=true;entry(s,'İşe alım',-8000,8000);break;
@@ -328,9 +524,9 @@ function minimum(c,t){
 }
 function inspectionPrice(s,mode){return round((mode==='full'?5000:mode==='sürüş'?1600:950)*(s.staff?.8:1))}
 function listingPrice(s,pkg){return round(packages[pkg]*(s.staff?.8:1))}
-function repairPrice(v,plan){
-  const [factor,days,quality]=repairPlans[plan];
-  return [round(listings[v.car-1].cost*factor*(1-v.quality)),days,quality];
+function repairPrice(v,plan,shop){
+  const [factor,days,quality]=repairPlans[plan], workshop=workshops[shop];
+  return [round(listings[v.car-1].cost*factor*(1-v.quality)*(workshop?.factor||1)),Math.max(1,days+(workshop?.days||0)),quality];
 }
 function contradiction(c,t){
   return Boolean(t?.reports.some(r=>r.finding) &&
@@ -343,7 +539,7 @@ function totals(s){
   const revenue=s.ledger.reduce((n,x)=>n+x.revenue,0);
   return {car,expenses,revenue,net:car-expenses+revenue};
 }
-const api={initial,step,listings,checks,bodyPanels,bodyCondition,questions,auctions,packages,repairPlans,quote,early,upcoming,market,dayLabel,held,inspectionPrice,listingPrice,repairPrice,contradiction,totals};
+const api={initial,step,listings,tips,workshops,visibleListing,activeOrders,matchesOrder,stockPressure,stockAuctionQuote,securedPayoff,comparisonQuote,checks,bodyPanels,bodyCondition,questions,auctions,packages,repairPlans,quote,early,upcoming,market,dayLabel,held,inspectionPrice,listingPrice,repairPrice,contradiction,totals};
 if(typeof module!=='undefined') module.exports=api;
 else window.Game=api;
 })();

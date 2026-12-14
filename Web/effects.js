@@ -4,6 +4,7 @@ const Effects = (() => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const soundKey = 'galeri-defteri-sfx';
   let audio;
+  const dialogExits=new WeakMap();
   let muted = localStorage.getItem(soundKey) === 'off';
   const drawings = {
     market:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5"/>',
@@ -108,6 +109,14 @@ const Effects = (() => {
     fade.onfinish = () => fade.cancel();
   }
 
+  function cancelExit(modal) {
+    const fade=dialogExits.get(modal);
+    if(!fade)return;
+    fade.cancel();
+    dialogExits.delete(modal);
+    modal.classList.remove('closing');
+  }
+
   function exitDialog(modal) {
     if (!modal.open || modal.classList.contains('closing')) return;
     modal.classList.add('closing');
@@ -115,12 +124,14 @@ const Effects = (() => {
       {opacity:1, transform:'none'},
       {opacity:0, transform:'translateY(14px) scale(.96)'}
     ], 205);
+    dialogExits.set(modal,fade);
     fade.onfinish = () => {
+      dialogExits.delete(modal);
       modal.close();
       fade.cancel();
       modal.classList.remove('closing');
     };
   }
 
-  return {icon, enterDialog, exitDialog, toggleSound, isMuted:() => muted};
+  return {icon, enterDialog, exitDialog, cancelExit, toggleSound, isMuted:() => muted};
 })();

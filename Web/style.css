@@ -322,3 +322,22 @@ dialog.inspection form,dialog.workspace-dialog form{
   dialog.workspace-dialog form>.wide{margin-top:6px;min-height:36px;padding-block:6px}
   .workspace-dialog .line{padding-block:5px;font-size:13px}
 }
+
+.market-tabs{flex-wrap:wrap}
+.market-tabs button{white-space:nowrap}
+.card .compare-chip{position:relative;z-index:2;width:100%;margin-top:5px}
+.compare-chip[aria-pressed=true]{background:var(--soft);border-color:var(--accent);color:var(--accent)}
+.opportunity-cards>.panel{margin-bottom:0}
+.opportunity-cards{margin-bottom:12px}
+.opportunity-tag{display:flex;align-items:center;gap:5px;color:var(--accent);font-weight:700;font-size:11px;margin-bottom:8px}
+.opportunity-tag .symbol{width:15px;height:15px}
+.opportunity-cards .panel>button{margin-top:9px}
+.service-choice{
+  display:flex;align-items:center;gap:10px;padding:9px;border:1px solid var(--line);border-radius:9px;
+  background:var(--deep);color:var(--ink);cursor:pointer
+}
+.service-choice:has(:checked){border-color:var(--accent);background:var(--soft)}
+.service-choice input{width:auto;margin:0;accent-color:var(--accent-button)}
+.service-choice span{flex:1}
+.service-choice small{display:block;color:var(--muted);margin-top:2px}
+.service-choice strong{white-space:nowrap;color:var(--accent)}

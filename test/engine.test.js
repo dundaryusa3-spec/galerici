@@ -125,3 +125,87 @@ test('kaporta şeması kontrol edilmemiş parçaları saklar ve durumları ayır
   g.restore();
   assert.deepEqual(G.bodyCondition(car,g.s.threads[car.id].reports),body);
 });
+
+test('otomatik Clio siparişi vadesinde teslim edilir ve tek satış kaydı oluşturur',()=>{
+  const g=game(), order=G.activeOrders(g.s)[0];
+  g.run('borrow',{kind:'standard',amount:120000,term:4});
+  g.run('inspect',{car:2,check:'şanzıman'});
+  g.run('evidence',{car:2});
+  g.run('negotiate',{car:2,last:true});
+  g.run('buy',{car:2});
+  const id=g.s.inventory[0].id;
+  assert.ok(G.matchesOrder(g.s.inventory[0],order));
+  assert.throws(()=>g.run('deliverOrder',{id,order:order.id}),/onarımı/);
+  g.run('repair',{id,plan:'Standart',shop:'express'});
+  g.days(1);
+  const sale=g.run('deliverOrder',{id,order:order.id});
+  g.retry(sale);g.restore();
+  assert.equal(g.s.sales.length,1);
+  assert.equal(g.s.sales[0].price,order.budget);
+  assert.equal(g.s.orderResults[order.id].car,2);
+  assert.throws(()=>g.run('deliverOrder',{id,order:order.id}),/uygun/);
+  g.days(4);
+  assert.ok(!G.activeOrders(g.s).some(o=>o.id===order.id));
+});
+test('ihbar masrafı tek alınır ve geciken ziyarette araç bulunmaz',()=>{
+  const g=game(), tip=G.tips[0], car=G.listings[tip.car-1];
+  assert.equal(G.visibleListing(g.s,car),false);
+  const visit=g.run('visitTip',{id:tip.id});
+  g.retry(visit);
+  assert.equal(g.s.cash,285000-tip.fee);
+  assert.equal(G.visibleListing(g.s,car),true);
+  assert.equal(g.s.threads[car.id].spent,tip.fee);
+  g.days(5);
+  assert.equal(G.visibleListing(g.s,car),false);
+  const late=game();
+  late.days(4);
+  late.run('visitTip',{id:tip.id});
+  assert.equal(late.s.tipResults[tip.id].found,false);
+  assert.throws(()=>late.run('buy',{car:car.id}),/satışta değil/);
+});
+test('servis garantisi tekrar arızada onarım kapsamını korur',()=>{
+  function run(shop){
+    const g=game();
+    g.run('borrow',{kind:'standard',amount:120000,term:4});
+    g.run('buy',{car:2});
+    const id=g.s.inventory[0].id;
+    g.run('repair',{id,plan:'Standart',shop});
+    g.days(g.s.inventory[0].repair.due-g.s.day+4);
+    return g.s.inventory[0];
+  }
+  assert.equal(run('local').quality,.82);
+  assert.equal(run('guaranteed').quality,1);
+  assert.ok(run('local').repairs<run('guaranteed').repairs);
+});
+test('stok baskısı, ücretsiz fiyat kırma ve ihalede tek tahsilat',()=>{
+  const g=game();
+  g.run('negotiate',{car:1,last:true});
+  g.run('buy',{car:1});
+  const id=g.s.inventory[0].id;
+  g.run('list',{id,amount:337000,package:'Temel',disclosed:true});
+  g.days(8);
+  assert.ok(G.stockPressure(g.s,g.s.inventory[0]).discount>0);
+  const cash=g.s.cash;
+  g.run('revisePrice',{id,amount:320000});
+  assert.equal(g.s.cash,cash);
+  const q=G.stockAuctionQuote(g.s,g.s.inventory[0]);
+  g.run('stockAuction',{id,amount:Math.floor(q.guide*.9)});
+  g.days(1);
+  const close=g.run('day');
+  const proceeds=g.s.cash;
+  g.retry(close);g.restore();
+  assert.equal(g.s.cash,proceeds);
+  assert.equal(g.s.sales.length,1);
+  assert.ok(g.s.stockAuctions[0].sold);
+});
+test('karşılaştırma gizli kusuru göstermez ve normal piyasada 48 araç bulunur',()=>{
+  const g=game();
+  assert.equal(G.listings.filter(c=>G.visibleListing(g.s,c)).length,48);
+  const car=G.listings[1], unknown=G.comparisonQuote(g.s,car);
+  assert.equal(unknown.confirmed,false);
+  assert.equal(unknown.repair[0],0);
+  g.run('inspect',{car:car.id,check:'şanzıman'});
+  const known=G.comparisonQuote(g.s,car);
+  assert.equal(known.confirmed,true);
+  assert.equal(known.repair[0],car.cost);
+});
