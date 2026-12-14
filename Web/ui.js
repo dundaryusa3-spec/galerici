@@ -99,15 +99,97 @@ function render(){
       ${metric('Teklif',offers,'messages','cool')}
     </div>
     <div class="actions"><div class="game-date"><small>Gün ${state.day}</small><b>${G.dayLabel(state.day)}</b></div>
+      <button class="icon incident-bell" data-act="incidents" aria-label="Galeri olayları">
+        ${icon('alert')}${G.activeIncidents(state).length?`<b>${G.activeIncidents(state).length}</b>`:''}
+      </button>
       <button class="icon" data-act="sound" aria-label="Dokunma sesi" aria-pressed="${!Effects.isMuted()}">${icon(Effects.isMuted()?'mute':'sound')}</button>
       <button class="icon" data-act="theme" aria-label="Temayı değiştir">${icon(state.theme==='light'?'moon':'sun')}</button>
       ${button('Günü bitir','end','primary')}
     </div></div></header>
   <main class="shell">
+    ${incidentStrip()}
     ${state.notices[0]?.day===state.day?`<div class="notice">${esc(state.notices.filter(n=>n.day===state.day).map(n=>n.message).join(' · '))}</div>`:''}
     <div class="view">${detail?.kind==='car'?carDetail(detail.id):detail?.kind==='stock'?stockDetail(detail.id):({market,garage,messages,bank,reports})[screen]()}</div>
   </main>
   <nav class="bottom"><div class="shell">${Object.keys(titles).map(x=>`<button data-act="nav:${x}" ${screen===x?'aria-current="page"':''}>${icon(x)}${titles[x]}</button>`).join('')}</div></nav>`;
+}
+function incidentEffects(effect){
+  const change=(amount,unit)=>((amount>0?'+':'−')+Math.abs(amount)+' '+unit);
+  return [
+    effect.cost?'İşletme gideri: '+money(effect.cost):'',
+    effect.rep?change(effect.rep,'itibar'):'',
+    effect.repair?'Açık tamirlerde +'+effect.repair+' gün':'',
+    effect.offer?effect.days+' gün alıcı tekliflerinde '+change(effect.offer,'%'):''
+  ].filter(Boolean);
+}
+function incidentStrip(){
+  const pending=G.activeIncidents(state);
+  if(!pending.length)return '';
+  const incident=pending[0], event=G.incidentDefinition(incident);
+  const subtitle=incident.status==='delegated'?'Çalışan ilgileniyor · '+G.dayLabel(incident.due):
+    'Karar süresi · '+G.dayLabel(incident.deadline);
+  return `<section class="incident-strip">${icon(event.icon)}<div><strong>${event.title}</strong><small>${subtitle}</small></div>
+    ${button(pending.length>1?pending.length+' olayı gör':'Olayı aç',pending.length>1?'incidents':'incident:'+incident.id)}</section>`;
+}
+function incidentsDialog(){
+  const pending=G.activeIncidents(state);
+  const history=(state.incidents||[]).filter(i=>i.status==='closed').slice(0,8);
+  const modifier=G.incidentSummary(state);
+  showDialog('Galeri olayları',`
+    ${modifier?row('Bugünkü alıcı tekliflerine etki',(modifier>0?'+':'')+modifier+'%'):''}
+    <div class="incident-inbox">${pending.map(i=>{
+      const event=G.incidentDefinition(i);
+      return `<button type="button" data-open-incident="${i.id}" class="secondary incident-inbox-item">${icon(event.icon)}
+        <span><strong>${event.title}</strong><small>${i.status==='delegated'?'Çalışanda':'Karar bekliyor'} · ${G.dayLabel(i.due||i.deadline)}</small></span>
+        ${icon('arrow')}</button>`;
+    }).join('')||'<p>Açık olay yok. Yeni durumlar oyun günleri ilerledikçe ortaya çıkar.</p>'}</div>
+    ${history.length?`<details class="incident-history"><summary>Geçmiş olaylar</summary>${history.map(i=>row(
+      G.dayLabel(i.closedAt)+' · '+G.incidentDefinition(i).title,
+      i.outcome==='wait'?'Bekleme sonucu':i.outcome==='delegate'?'Çalışan tamamladı':'Müdahale edildi')).join('')}</details>`:''}`,
+    {wide:true});
+  modal.querySelectorAll('[data-open-incident]').forEach(button=>button.onclick=()=>openIncident(button.dataset.openIncident));
+}
+function openIncident(id){
+  const incident=(state.incidents||[]).find(i=>i.id===id);
+  if(!incident)return;
+  const event=G.incidentDefinition(incident), rev=state.rev;
+  if(incident.status==='closed'){
+    const option=event.options[incident.outcome];
+    const effects=incidentEffects(option.effect);
+    showDialog(event.title,`<div class="incident-result">${icon('check')}<div><h3>${incident.outcome==='wait'?'Bekleme süresi doldu':'Olay kapandı'}</h3>
+      <p>${option.title}</p></div></div>${effects.map(effect=>row(effect,'İşlendi')).join('')}`,{wide:true});
+    return;
+  }
+  const choices=[['self','Kendin ilgilen','wrench'],['delegate','Çalışana devret','garage'],['wait','Bekle','calendar']];
+  const heading=`<div class="incident-scene">${icon(event.icon)}<div><p>${event.description}</p><small>Karar penceresi ${G.dayLabel(incident.deadline)} başladığında kapanır.</small></div></div>`;
+  const delegated=incident.status==='delegated';
+  const content=delegated?`<div class="incident-result">${icon('garage')}<div><h3>Çalışan ilgileniyor</h3><p>Teslim · ${G.dayLabel(incident.due)}</p></div></div>`:
+    `<div class="incident-options">${choices.map(([choice,label,symbol])=>{
+      const option=G.incidentOption(state,incident,choice);
+      const effects=incidentEffects(option.effect);
+      return `<button type="button" class="incident-option ${choice}" data-incident-choice="${choice}" ${option.blocked?'disabled':''}>
+        <span class="incident-choice-title">${icon(symbol)}${label}</span>
+        <strong>${option.title}</strong><small>${option.cost?'Şimdi '+money(option.cost):'Şimdi ödeme yok'} · ${choice==='self'?'Bugün':G.dayLabel(option.due)}</small>
+        <span class="incident-impact">${effects.length?effects.map(esc).join(' · '):'Ek sonuç yok'}</span>
+        ${option.blocked?`<small class="incident-blocked">${esc(option.blocked)}</small>`:''}</button>`;
+    }).join('')}</div>`;
+  showDialog(event.title,heading+content,{wide:true,label:'Kapat'});
+  modal.querySelectorAll('[data-incident-choice]').forEach(button=>button.onclick=()=>{
+    const choice=button.dataset.incidentChoice;
+    if(act({type:'incident',id,choice},rev))openIncident(id);
+  });
+}
+function endDay(){
+  const rev=state.rev;
+  const tomorrow=state.day+1;
+  showDialog('Günü bitir',`<p>Gün ${tomorrow} · ${G.dayLabel(tomorrow)}</p>`+
+    G.upcoming(state).filter(x=>x.day===tomorrow).map(x=>row(esc(x.label),x.amount?money(x.amount):'')).join(''),
+    {label:'Sonraki gün',callback:()=>{
+      if(!act({type:'day'},rev))return false;
+      const event=G.activeIncidents(state).find(i=>i.day===state.day);
+      if(event){openIncident(event.id);return false}
+      return true;
+    }});
 }
 function market(){
   if(sub==='orders')return marketHeading()+ordersPanel();
@@ -495,7 +577,9 @@ root.addEventListener('click',e=>{
         '<p>Alt sınır karşılanırsa araç kapanışta satılır. Katılım gideri teklif gelmese de ödenir.</p>',
         (d,rev)=>act({type:'stockAuction',id:v.id,amount:Number(d.amount)},rev),'İhaleyi başlat');break;
     }
-    case 'end':transact('Günü bitir',`<p>Gün ${state.day+1} · ${G.dayLabel(state.day+1)}</p>`+G.upcoming(state).filter(x=>x.day===state.day+1).map(x=>row(esc(x.label),x.amount?money(x.amount):'')).join(''),{type:'day'},'Sonraki gün');break;
+    case 'end':endDay();break;
+    case 'incidents':incidentsDialog();break;
+    case 'incident':openIncident(arg);break;
     case 'clearFilters':navigate(()=>{filters={}});break;
     case 'filters':confirm('İlan filtreleri',field('Marka','brand',filters.brand,'text')+field('Model','model',filters.model,'text')+
       field('En düşük model yılı','year',filters.year)+field('En yüksek kilometre','km',filters.km)+field('En yüksek fiyat (TL)','price',filters.price)+

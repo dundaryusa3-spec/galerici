@@ -341,3 +341,44 @@ dialog.inspection form,dialog.workspace-dialog form{
 .service-choice span{flex:1}
 .service-choice small{display:block;color:var(--muted);margin-top:2px}
 .service-choice strong{white-space:nowrap;color:var(--accent)}
+
+.incident-bell{position:relative}
+.incident-bell>b{position:absolute;top:-4px;right:-5px;border-radius:9px;background:var(--warm);color:var(--deep);font-size:10px;padding:1px 4px}
+.incident-strip{display:flex;align-items:center;gap:9px;padding:7px 10px;margin:9px 0 2px;
+  background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--warm);border-radius:9px;
+  animation:element-in .3s ease-out both}
+.incident-strip>.symbol{color:var(--warm);height:22px;width:22px}
+.incident-strip>div{flex:1;min-width:0}
+.incident-strip strong,.incident-strip small{display:block}
+.incident-strip strong{font-size:13px}
+.incident-strip small{font-size:11px;color:var(--muted)}
+.incident-strip button{min-height:32px;font-size:12px}
+.incident-scene,.incident-result{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:10px;
+  background:var(--deep);padding:10px 12px;margin:0 0 9px}
+.incident-scene>.symbol,.incident-result>.symbol{color:var(--warm);width:26px;height:26px}
+.incident-result>.symbol{color:var(--positive)}
+.incident-scene p,.incident-result p{color:var(--ink);margin:0;font-size:13px}
+.incident-scene small{color:var(--muted);font-size:11px;display:block;margin-top:4px}
+.incident-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.incident-option{
+  display:flex!important;flex-direction:column;align-items:flex-start!important;justify-content:flex-start!important;
+  text-align:left;padding:9px;background:var(--deep);border:1px solid var(--line);border-radius:9px;
+  min-width:0;gap:5px!important;animation:element-in .27s ease-out both
+}
+.incident-option.self{border-color:var(--accent)}
+.incident-option.wait{border-color:var(--warm)}
+.incident-option:nth-child(2){animation-delay:35ms}
+.incident-option:nth-child(3){animation-delay:70ms}
+.incident-option:disabled{cursor:default;opacity:.64}
+.incident-choice-title{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--accent)}
+.incident-option.wait .incident-choice-title,.incident-option.wait .incident-impact{color:var(--warm)}
+.incident-option strong{font-size:13px}
+.incident-option small,.incident-impact{font-size:11px;color:var(--muted)}
+.incident-option .incident-blocked{color:var(--warning)}
+.incident-inbox{display:grid;gap:6px}
+.incident-inbox-item{text-align:left;justify-content:space-between!important}
+.incident-inbox-item span{flex:1}
+.incident-inbox-item small{display:block;color:var(--muted);margin-top:3px}
+.incident-history{margin-top:10px;color:var(--muted);font-size:12px}
+@media(max-width:470px){.incident-options{grid-template-columns:1fr}}
+@media(max-width:400px){.cockpit .brand>div{display:none}}

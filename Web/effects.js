@@ -28,6 +28,9 @@ const Effects = (() => {
     wallet:'<path d="M19 8H5V6l12-3 2 5Zm1 0v12H4V8zm0 4h-5v4h5"/>',
     arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',
     turn:'<path d="M20 12H5m6-6-6 6 6 6"/>',
+    lock:'<rect x="5" y="10" width="14" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 4v3"/>',
+    cloud:'<path d="M5 15a4 4 0 0 1 0-8 5 5 0 0 1 9-2 4 4 0 1 1 3 7M8 14l-2 4m7-4-2 4m7-4-2 4"/>',
+    alert:'<path d="M11 4h2l8 14-1 2H4l-1-2 8-14zm1 5v4m0 3h.01"/>',
     wrench:'<path d="M14 8a5 5 0 0 0-6 6l-4 4 2 2 5-5a5 5 0 0 0 6-6l-3 3-2-2z"/>'
   };
 

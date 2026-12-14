@@ -1,5 +1,6 @@
 (function () {
 'use strict';
+const incidentCatalog=typeof module!=='undefined'?require('./incidents'):window.Incidents;
 const rows = [
 ['Volkswagen','Golf',2017,128000,305000,'İstanbul','Hatchback','Bireysel',335000,'boya',8000],
 ['Renault','Clio',2019,86000,274000,'Bursa','Hatchback','Filo',295000,'şanzıman',76000],
@@ -182,7 +183,7 @@ const repairPlans = {Ekonomik:[.72,2,.65],Standart:[1,3,1],Kaliteli:[1.26,4,1]};
 const dayLabel = day => new Date(Date.UTC(2026,10,2+day-1)).toLocaleDateString('tr-TR',{timeZone:'UTC',day:'numeric',month:'long'});
 const round = Math.round;
 const initial = () => ({version:1,rev:0,day:1,cash:285000,checking:20000,deposits:[],loans:[],score:54,rep:40,paid:0,capacity:3,
-  inventory:[],sales:[],removed:[],threads:{},ledger:[],bids:{},auctionHistory:{},notices:[],ops:[],staff:false,lean:false,theme:'dark',appearance:1,orderResults:{},tipResults:{},stockAuctions:[]});
+  inventory:[],sales:[],removed:[],threads:{},ledger:[],bids:{},auctionHistory:{},notices:[],ops:[],staff:false,lean:false,theme:'dark',appearance:1,orderResults:{},tipResults:{},stockAuctions:[],incidents:[],incidentEffects:[],nextIncidentDay:2,incidentIndex:0});
 const fail = message => {throw new Error(message)};
 function integer(n){ if(!Number.isSafeInteger(n)||n<=0) fail('Geçerli bir tutar gir.'); return n }
 function held(s){return Object.values(s.bids).reduce((n,b)=>n+b.max,0)}
@@ -254,10 +255,66 @@ function offerBuyer(s,v){
   if(elapsed<1) return;
   const fair=(market(c,s.day)-round(c.cost*(1-v.quality))-(hasHistory(c)?round(c.value*.06):0))*(1-stockPressure(s,v).discount);
   const audience=a.package==='Premium'?1.04:a.package==='Standart'?1.01:.97;
-  const ceiling=round(fair*audience*(1+Math.min(elapsed,8)*.004));
+  const ceiling=round(fair*audience*(1+Math.min(elapsed,8)*.004)*(1+incidentSummary(s)/100));
   if(a.ask>ceiling*1.32 && elapsed<6) return;
   if(v.offers.some(o=>o.day===s.day)) return;
   v.offers.push({id:'o'+s.day,day:s.day,price:Math.min(a.ask,ceiling),name:['Deniz','Mert','Ece'][v.offers.length]});
+}
+function incidentDefinition(incident){
+  return incidentCatalog.find(x=>x.key===incident.key);
+}
+function activeIncidents(s){
+  return (s.incidents||[]).filter(i=>i.status!=='closed');
+}
+function incidentOption(s,i,choice){
+  const option=incidentDefinition(i)?.options[choice];
+  if(!option)return null;
+  const canAct=i.status==='open'||i.status==='waiting';
+  let blocked='';
+  if(!canAct)blocked='Bu olay için işlem zaten başlatıldı.';
+  else if(choice==='wait'&&i.status==='waiting')blocked='Bekleme kararı açık.';
+  else if(choice==='delegate'&&!s.staff)blocked='Önce Galeri’den bir çalışan işe al.';
+  else if(choice==='delegate'&&activeIncidents(s).some(x=>x.status==='delegated'))blocked='Çalışan başka bir olayla ilgileniyor.';
+  else if(choice==='delegate'&&s.day+option.days>i.deadline)blocked='Çalışan son tarihe yetişemez.';
+  else if(option.cost>liquid(s))blocked='Kasa ve vadesiz bakiye yetersiz.';
+  return {...option,blocked,due:choice==='delegate'?s.day+option.days:choice==='wait'?i.deadline:s.day};
+}
+function incidentSummary(s){
+  return (s.incidentEffects||[]).reduce((sum,e)=>sum+(e.start<=s.day&&e.until>=s.day?e.offer:0),0);
+}
+function resolveIncident(s,incident,choice){
+  const template=incidentDefinition(incident), effect=template.options[choice].effect;
+  if(effect.cost){
+    const paid=Math.min(effect.cost,liquid(s));
+    payout(s,paid);
+    s.overhead=(s.overhead||0)+effect.cost-paid;
+    entry(s,template.title+' · olay sonucu',-paid,effect.cost);
+  }
+  if(effect.rep)s.rep=Math.max(0,Math.min(100,s.rep+effect.rep));
+  if(effect.repair){
+    for(const v of s.inventory)if(v.repair)v.repair.due+=effect.repair;
+  }
+  if(effect.offer){
+    const start=s.day+(choice==='self'?1:0);
+    s.incidentEffects.push({offer:effect.offer,start,until:start+effect.days-1});
+  }
+  incident.status='closed';
+  incident.outcome=choice;
+  incident.closedAt=s.day;
+  s.notices.unshift({day:s.day,message:template.title+' · '+(choice==='wait'?'Süre doldu, bekleme sonucu işlendi.':'İşlem tamamlandı.')});
+}
+function advanceIncidents(s){
+  s.incidentEffects=s.incidentEffects.filter(e=>e.until>=s.day);
+  for(const incident of activeIncidents(s)){
+    if(incident.status==='delegated'&&incident.due<=s.day)resolveIncident(s,incident,'delegate');
+    else if(incident.deadline<=s.day)resolveIncident(s,incident,'wait');
+  }
+  if(s.day<s.nextIncidentDay)return;
+  const i=s.incidentIndex, event=incidentCatalog[i%incidentCatalog.length];
+  s.incidents.unshift({id:'event-'+(i+1),key:event.key,day:s.day,deadline:s.day+event.window,status:'open'});
+  s.incidents=s.incidents.slice(0,40);
+  s.incidentIndex++;
+  s.nextIncidentDay=s.day+[3,3,4,3,2][i%5];
 }
 function upcoming(s){
   const date=s.day+7-s.day%7;
@@ -266,6 +323,7 @@ function upcoming(s){
     ...(s.staff?[{day:date,label:'Çalışan maaşı',amount:4500}]:[]),
     ...s.loans.flatMap(l=>l.schedule.map((x,i)=>({day:x.due,label:'Banka taksiti',amount:x.principal+x.interest+(i===0?(l.penalty||0):0)}))),
     ...s.inventory.filter(v=>v.repair).map(v=>({day:v.repair.due,label:'Tamir teslimi · '+listings[v.car-1].model,amount:0})),
+    ...activeIncidents(s).map(i=>({day:i.due||i.deadline,label:incidentDefinition(i).title+' · '+(i.due?'çalışan teslimi':'karar süresi'),amount:0})),
     ...activeOrders(s).filter(o=>!o.completed).map(o=>({day:o.due,label:'Müşteri siparişi · '+o.name,amount:0})),
     ...tips.filter(t=>t.start<=s.day&&t.due>=s.day&&!s.tipResults?.[t.id]).map(t=>({day:t.due,label:'İhbar kapanışı · '+t.contact,amount:0})),
     ...s.inventory.filter(v=>v.auction).map(v=>({day:v.auction.due,label:'Stok ihalesi · '+listings[v.car-1].model,amount:0})),
@@ -299,6 +357,7 @@ function advance(s){
       notify('Ek süre doldu. Gecikme bedeli eklendi ve kredi notun düştü.');
     }
   }
+  advanceIncidents(s);
   for(const v of [...s.inventory]){
     const c=listings[v.car-1];
     if(v.repair?.due===s.day){
@@ -367,10 +426,27 @@ function step(current,a){
   s.orderResults ||= {};
   s.tipResults ||= {};
   s.stockAuctions ||= [];
+  s.incidents ||= [];
+  s.incidentEffects ||= [];
+  s.incidentIndex ??=0;
+  s.nextIncidentDay ??=s.day+1;
   const c=listings[a.car-1], v=s.inventory.find(x=>x.id===a.id), l=s.loans.find(x=>x.id===a.id);
   switch(a.type){
     case 'theme': s.theme=s.theme==='light'?'dark':'light'; break;
     case 'day': advance(s);break;
+    case 'incident': {
+      const incident=activeIncidents(s).find(x=>x.id===a.id);
+      const choice=incident&&incidentOption(s,incident,a.choice);
+      if(!choice||choice.blocked)fail(choice?.blocked||'Olay veya seçim bulunamadı.');
+      if(choice.cost){
+        payout(s,choice.cost);
+        entry(s,incidentDefinition(incident).title+' · '+choice.title,-choice.cost,choice.cost);
+      }
+      if(a.choice==='delegate'){incident.status='delegated';incident.due=choice.due;}
+      else if(a.choice==='wait')incident.status='waiting';
+      else resolveIncident(s,incident,'self');
+      break;
+    }
     case 'transfer': {
       const n=integer(a.amount);
       if(a.direction==='in'){debit(s,n);s.checking+=n}else{if(s.checking<n)fail('Vadesiz bakiye yetersiz.');s.checking-=n;s.cash+=n}
@@ -539,7 +615,7 @@ function totals(s){
   const revenue=s.ledger.reduce((n,x)=>n+x.revenue,0);
   return {car,expenses,revenue,net:car-expenses+revenue};
 }
-const api={initial,step,listings,tips,workshops,visibleListing,activeOrders,matchesOrder,stockPressure,stockAuctionQuote,securedPayoff,comparisonQuote,checks,bodyPanels,bodyCondition,questions,auctions,packages,repairPlans,quote,early,upcoming,market,dayLabel,held,inspectionPrice,listingPrice,repairPrice,contradiction,totals};
+const api={initial,step,listings,incidentDefinition,incidentOption,activeIncidents,incidentSummary,tips,workshops,visibleListing,activeOrders,matchesOrder,stockPressure,stockAuctionQuote,securedPayoff,comparisonQuote,checks,bodyPanels,bodyCondition,questions,auctions,packages,repairPlans,quote,early,upcoming,market,dayLabel,held,inspectionPrice,listingPrice,repairPrice,contradiction,totals};
 if(typeof module!=='undefined') module.exports=api;
 else window.Game=api;
 })();

@@ -1,0 +1,75 @@
+(function () {
+'use strict';
+
+const events=[
+  ['power','Elektrik kesildi','wrench','Aydınlatma ve ilan hazırlama istasyonu çalışmıyor.',2,
+    ['Jeneratör kirala',3200],['Geçici güç kaynağı kurdur',1200,1],
+    ['Şebekenin dönmesini bekle',{rep:-1,offer:-4,days:1}]],
+  ['flood','Depoyu su bastı','garage','Arka depoda su birikti. Evrak ve servis malzemelerinin taşınması gerekiyor.',2,
+    ['Su tahliye ekibi çağır',8500],['Depoyu boşalttır ve pompa kirala',4400,1],
+    ['Kendi kendine çekilmesini bekle',{cost:5500,repair:1}]],
+  ['intruder','Gece izinsiz giriş oldu','lock','Gece alarmı çaldı. Bir yabancı servis kapısından içeri girdi.',1,
+    ['Güvenliği çağır ve alanı boşalttır',4200],['Çalışana güvenlik çağrısı yaptır',2200,1],
+    ['Müdahale etme',{cost:4500,rep:-2}]],
+  ['internet','İnternet hattı koptu','messages','Yeni alıcı mesajlarına ve ilanlara erişim aksamaya başladı.',2,
+    ['Yedek bağlantı satın al',2400],['Çalışana geçici bağlantı kurdur',900,1],
+    ['Hattın geri gelmesini bekle',{offer:-6,days:2}]],
+  ['hail','Dolu uyarısı','cloud','Yoğun dolu bekleniyor. Açık alandaki araçları korumak için zaman var.',1,
+    ['Kapalı park yeri kirala',5800],['Çalışana koruyucu örtü serdir',2900,1],
+    ['Araçları açıkta bırak',{cost:9800,offer:-3,days:2}]],
+  ['supplier','Yedek parça gecikti','wrench','Servise gelmesi gereken parçalar tedarikçinin deposunda takıldı.',2,
+    ['Hızlı teslimat satın al',4600],['Alternatif tedarikçi buldur',2100,1],
+    ['Normal sevkiyatı bekle',{repair:2}]],
+  ['paperwork','Satış evrakı eksik','reports','Satışa hazırlanırken bir dosyanın kopyası eksik çıktı.',2,
+    ['Aynı gün kurye ayarla',1700],['Çalışana evrakı aldır',600,1],
+    ['Dosyayı sonraya bırak',{rep:-2}]],
+  ['gate','Kepenk takıldı','garage','Otomatik kepenk tam açılmıyor. Araç teslimleri zorlaştı.',2,
+    ['Acil servis çağır',3700],['Randevulu usta ayarlat',1900,1],
+    ['Arka girişle idare et',{offer:-5,days:2}]],
+  ['water','Su hattı kesildi','cloud','Hazırlık alanında araçlar yıkanamıyor.',2,
+    ['Dışarıdan yıkama hizmeti al',3100],['Su tankı ayarlat',1500,1],
+    ['Yıkamayı ertele',{offer:-3,days:2}]],
+  ['complaint','Komşudan şikâyet geldi','messages','Araç teslimleri sırasında oluşan gürültüyü komşu işyeri bildirdi.',2,
+    ['Akustik önlem al ve görüş',2500],['Teslim saatlerini düzenlet',700,1],
+    ['Eski düzene devam et',{rep:-3}]],
+  ['cleaning','Hazırlık alanı kirlendi','garage','Yol çalışması sırasında toz showrooma ve fotoğraf alanına doldu.',2,
+    ['Temizlik hizmeti satın al',2700],['Çalışana alanı hazırlat',1100,1],
+    ['Temizliği sonraya bırak',{offer:-4,days:2}]],
+  ['transport','Çekici son anda iptal etti','garage','Taşıma ekibi bugünkü rezervasyonu iptal etti.',1,
+    ['Yeni çekici ayarla',4800],['Çalışana ortak taşıma buldur',2600,1],
+    ['Bir sonraki sefere kal',{repair:1,rep:-1}]],
+  ['payment','Ödeme terminali arızalandı','wallet','Müşteri ödemelerini almak için kullanılan terminal açılmıyor.',2,
+    ['Yedek terminal temin et',2300],['Çalışana servis kaydı açtır',800,1],
+    ['Arızayı ertele',{offer:-5,days:1}]],
+  ['heat','Sıcak hava dalgası','sun','Galeri aşırı ısındı. Alıcıların ziyaretleri kısaldı.',2,
+    ['Geçici soğutucu kirala',2900],['Çalışana serin görüşme alanı kurdur',1000,1],
+    ['Normal düzende devam et',{offer:-4,days:2}]],
+  ['sign','Galeri tabelası söndü','sun','Akşam gelen alıcılar giriş tabelasını göremiyor.',2,
+    ['Tabela servisini çağır',3200],['Geçici yönlendirme hazırlat',1100,1],
+    ['Tabelayı sonraya bırak',{rep:-1,offer:-3,days:2}]],
+  ['review','Yanlış ilan bilgisi bildirildi','inspect','Bir alıcı fotoğraf ile araç açıklamasının eşleşmediğini bildirdi.',1,
+    ['Fotoğrafı ve ilanı yeniden hazırla',2100],['Çalışana ilanları kontrol ettir',900,1],
+    ['Bildirimi beklet',{rep:-4}]],
+  ['show','Mahallede otomobil buluşması','garage','Oyun içi bir buluşma galeriye yeni alıcılar getirebilir.',2,
+    ['Tanıtım alanı kirala',3600,{rep:2,offer:7,days:3}],['Çalışana tanıtım hazırlat',1400,1,{rep:1,offer:5,days:2}],
+    ['Bu fırsatı pas geç',{}]],
+  ['road','Yol çalışması başladı','calendar','Ana yola erişim daraldı. Alıcılar galeriyi bulmakta zorlanıyor.',3,
+    ['Alternatif giriş için yönlendirme kur',2600],['Çalışana müşterileri bilgilendir',900,1],
+    ['Yolun açılmasını bekle',{offer:-5,days:2}]],
+  ['storm','Fırtına park alanını dağıttı','cloud','Hafif park ekipmanı devrildi ve araçların çıkış yolu daraldı.',2,
+    ['Alanı acil olarak temizlet',3500],['Çalışana parkı düzenlet',1400,1],
+    ['Düzenlemeyi ertele',{cost:3100,repair:1}]],
+  ['inspection','Ruhsat kontrolü duyuruldu','reports','İlçe ekibi galeri evraklarını inceleyecek. Dosyaları hazırlamak gerekiyor.',2,
+    ['Dosyaları danışmanla hazırla',4200],['Çalışana kontrol listesi ver',1700,1],
+    ['Hazırlıksız gir',{cost:7800,rep:-3}]]
+].map(([key,title,icon,description,window,self,delegate,wait])=>({
+  key,title,icon,description,window,options:{
+    self:{title:self[0],cost:self[1],days:0,effect:self[2]||{}},
+    delegate:{title:delegate[0],cost:delegate[1],days:delegate[2],effect:delegate[3]||{}},
+    wait:{title:wait[0],cost:0,days:0,effect:wait[1]}
+  }
+}));
+
+if(typeof module!=='undefined')module.exports=events;
+else window.Incidents=events;
+})();
