@@ -1,0 +1,5 @@
+.DS_Store
+GaleriDefteri.xcodeproj/
+build/
+dist/
+node_modules/

@@ -1,1 +1,20 @@
 # galerici
+# Galeri Defteri
+
+iPhone için Türkçe, dikey ekranlı, tek oyunculu galeri yönetim simülasyonu. Oyun, yerel HTML/CSS/JavaScript dosyalarını bir iOS uygulamasında çalıştırır. Görseller paketle gelir. Kaydedilen oyun cihazda tutulur ve takvim **Günü bitir** düğmesiyle ilerler.
+
+İlk araç için Piyasa'da Volkswagen Golf ilanını aç. Kasayı desteklemek için Banka → Krediler'den işletme kredisi kullanabilirsin. Ekspertiz raporundan sonra indirim iste, aracı al, Galeri'deki araç dosyasından onarımı başlat ve teslim gününü bekle. Daha sonra ilanı yayınla, alıcı teklifini değerlendir ve satıştan sonra banka ödemesini yap. İşletme sonucu Raporlar'da görünür.
+
+## iPhone derlemesi
+
+GitHub Actions'ta **iOS IPA** iş akışı, `main` dalına yapılan gönderimlerde çalışır. Çıktı **GaleriDefteri-unsigned-ipa** adlı artifact içinde yer alır. Bu IPA imzasızdır. Normal cihaz kurulumu ve TestFlight için Apple imzalı dağıtım gerekir.
+
+macOS'ta Xcode ve XcodeGen kuruluysa `xcodegen generate` komutuyla Xcode projesini oluştur. Xcode'da **GaleriDefteri** şemasını seç ve iPhone simülatöründe çalıştır.
+
+## Testler
+
+```sh
+node --test test/*.test.js
+```
+
+Web arayüzünü yerelde denemek için `python3 -m http.server 3000 --directory Web` komutunu kullan ve `http://localhost:3000/` adresini aç.

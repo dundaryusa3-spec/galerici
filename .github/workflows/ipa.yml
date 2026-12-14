@@ -1,0 +1,37 @@
+name: iOS IPA
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Oyun testleri
+        run: node --test test/*.test.js
+      - name: Xcode projesini oluştur
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: iPhone sürümünü derle
+        run: |
+          xcodebuild -project GaleriDefteri.xcodeproj -scheme GaleriDefteri \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: İmzasız IPA paketle
+        run: |
+          mkdir -p dist/Payload
+          cp -R build/Build/Products/Release-iphoneos/GaleriDefteri.app dist/Payload/
+          test -f dist/Payload/GaleriDefteri.app/Web/index.html
+          cd dist
+          /usr/bin/zip -qry GaleriDefteri-unsigned.ipa Payload
+          /usr/bin/unzip -tq GaleriDefteri-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GaleriDefteri-unsigned-ipa
+          path: dist/GaleriDefteri-unsigned.ipa
+          if-no-files-found: error
