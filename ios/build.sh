@@ -13,7 +13,7 @@ ditto -x -k "$cache/editor.zip" "$stage"
 resources="$stage/Godot_mono.app/Contents/Resources"
 godot="$stage/Godot_mono.app/Contents/MacOS/Godot"
 unzip -oq "$resources/GodotSharp/Tools/nupkgs/Godot.NET.Sdk.4.7.2.nupkg" 'Sdk/iOS.*' -d "$stage"
-cp ios/shell/{icon.png,project.godot,export_presets.cfg} "$stage/shell/"
+cp ios/shell/{icon.png,project.godot,export_presets.cfg,Launch.tscn} "$stage/shell/"
 printf '\ncustom_template/release="%s/ios.zip"\n' "$cache" >> "$stage/shell/export_presets.cfg"
 
 # NativeAOT compiles only the device slice. Keep the game and engine builds independent.

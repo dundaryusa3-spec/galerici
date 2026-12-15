@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   ipa:
-    runs-on: macos-26-intel
+    runs-on: macos-15-intel
     timeout-minutes: 30
     env:
       SOSY_CACHE: ${{ github.workspace }}/build/cache
@@ -32,7 +32,7 @@ jobs:
           restore-keys: sosy-4.7.2-x64-10.0.405-
       - name: Compile iPhone arm64 and verify the IPA
         run: |
-          uname -m
+          test "$(uname -m)" = x86_64
           xcodebuild -version
           dotnet --version
           bash ios/build.sh
