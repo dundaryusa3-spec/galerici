@@ -686,17 +686,8 @@ public class ShopHud : Control
 
 	public Rect2 PrepArrow => field17016_A?.LastArrow ?? default(Rect2);
 
-	private float TicketsTop
-	{
-		get
-		{
-			if (!Type976_p.IsMobile)
-			{
-				return 226f;
-			}
-			return 226f;
-		}
-	}
+	private const float HudScale = .8f;
+	private float TicketsTop => 24f + (226f - 24f) * HudScale;
 
 	public Rect2 LoftArrow => field17023_a?.LastArrow ?? default(Rect2);
 
@@ -978,7 +969,7 @@ public class ShopHud : Control
 		{
 			Name = "Tickets"
 		};
-		Type2049_R.Method17852_A(field16982_A, 0f, 0f, 28f, 226f);
+		Type2049_R.Method17852_A(field16982_A, 0f, 0f, 28f, TicketsTop);
 		AddChild(field16982_A, forceReadableName: false, InternalMode.Disabled);
 		Method17680_j();
 		field16983_A = new Type1775_H
@@ -987,6 +978,13 @@ public class ShopHud : Control
 		};
 		Type2049_R.Method17852_A(field16983_A, 1f, 1f, -20f, -20f, -1, -1);
 		AddChild(field16983_A, forceReadableName: false, InternalMode.Disabled);
+		// Keep the HUD pinned to the safe area. The touch helpers measure
+		// transformed bounds and can still expand targets into empty space.
+		field16980_A.PivotOffsetRatio = Vector2.Right;
+		field16981_A.PivotOffsetRatio = new Vector2(.5f, 0);
+		field16983_A.PivotOffsetRatio = Vector2.One;
+		field16975_A.Scale = field16980_A.Scale = field16981_A.Scale =
+			field16982_A.Scale = field16983_A.Scale = Vector2.One * HudScale;
 		field16984_A = new Type1788_I
 		{
 			Name = "Prompt"
@@ -1172,7 +1170,7 @@ public class ShopHud : Control
 		if (field16994_A <= 0.0)
 		{
 			field16994_A = 0.2;
-			float num = field16983_A.Position.X - 28f;
+			float num = field16983_A.GetGlobalRect().Position.X - GlobalPosition.X - 28f;
 			if (!Mathf.IsEqualApprox(field16984_A.field15536_B, num))
 			{
 				field16984_A.field15536_B = num;
@@ -2300,7 +2298,7 @@ public class ShopHud : Control
 
 	private void Method17663_A(string P_0, Color P_1, int P_2)
 	{
-		Vector2 vector = new Vector2(field16980_A.Position.X + field16980_A.Size.X - 14f, field16980_A.Position.Y + field16980_A.Size.Y + 26f + (float)(field17003_C * 42));
+		Vector2 vector = field16980_A.GetGlobalRect().End - GlobalPosition + new Vector2(-14f, 26f + field17003_C * 42f);
 		Type2049_R.Method17859_A(field16986_A, vector, P_0, P_1, P_2, new Vector2(0f, 12f), 2.1f, true, false, true);
 		field17003_C = (field17003_C + 1) % 5;
 		field16997_b = 1.3;
@@ -2341,7 +2339,7 @@ public class ShopHud : Control
 		vector = new Vector2(Mathf.Clamp(vector.X, 80f, base.Size.X - 80f), Mathf.Clamp(vector.Y, 120f, base.Size.Y - 160f));
 		bool field17180_A = P_0.field12776_A >= 3f;
 		int num = Mathf.Clamp(Mathf.CeilToInt(P_0.field12776_A), 1, 5);
-		Vector2 vector3 = field16980_A.Stars.GlobalPosition + field16980_A.Stars.Size / 2f - base.GlobalPosition;
+		Vector2 vector3 = field16980_A.Stars.GetGlobalRect().GetCenter() - base.GlobalPosition;
 		for (int i = 0; i < num; i++)
 		{
 			Type2136_z type2136_z = new Type2136_z
@@ -2771,7 +2769,7 @@ public class ShopHud : Control
 			}
 		}
 		value = Mathf.Clamp(value, num, Mathf.Max(num, b));
-		Vector2 vector = new Vector2(field16982_A.GlobalPosition.X + 326f + 8f, value);
+		Vector2 vector = new Vector2(field16982_A.GetGlobalRect().End.X + 8f, value);
 		if (!field17033_B.Position.IsEqualApprox(vector))
 		{
 			field17033_B.Position = vector;

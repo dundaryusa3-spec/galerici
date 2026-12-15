@@ -2234,6 +2234,8 @@ public class BenchScene : Node3D
         var layer=new CanvasLayer {Layer=8};AddChild(layer);
         var button=new Button {Theme=Type1419_p.Theme,Text="Desk lamp: On",Position=new Vector2(530,15),Size=new Vector2(240,48),FocusMode=Control.FocusModeEnum.None};
         button.AddThemeFontSizeOverride("font_size",24);
+        button.PivotOffsetRatio = new Vector2(.5f, 0);
+        button.Scale = Vector2.One * .86f;
         lampSwitch = button;
         layer.AddChild(button);
         blackoutView = new SosyBlackout(this, Camera, bench: true);
