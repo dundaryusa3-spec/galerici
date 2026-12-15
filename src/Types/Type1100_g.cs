@@ -1,0 +1,251 @@
+using System;
+using System.Collections.Generic;
+using Recovered_B;
+using ServisJaya;
+
+namespace Recovered_b;
+
+public static class Type1100_g
+{
+	public static readonly Type1099_G[] field11530_A = new Type1099_G[3]
+	{
+		new Type1099_G
+		{
+			Id = Difficulty.Mudah,
+			Name = Type870_c.Method6860_d("Mudah"),
+			Tagline = Type870_c.Method6860_d("Modal lumayan, pelanggan sabar."),
+			StartMoney = 600000L,
+			PriceMul = 0.8f,
+			PartMul = 1f,
+			CostMul = 0.8f,
+			DebtMul = 0.75f,
+			PatienceMul = 1.2f,
+			StartInventory = new Dictionary<string, int>
+			{
+				["part_resistor"] = 10,
+				["part_solder"] = 10,
+				["part_capacitor"] = 3,
+				["part_fuse"] = 3,
+				["part_speaker"] = 1
+			},
+			LeniencyMul = 1.2f,
+			ToolLock = 2,
+			OtRate = 1.25f,
+			OtTired = 0.04f,
+			OtRefuseAfter = 3,
+			LoftBuildDays = 2,
+			LoakGapMax = 3,
+			LoakSellsParts = true,
+			RestoOrderDays = 2,
+			RestoNames = true,
+			TearHints = 2,
+			KlubGapMin = 2,
+			KlubGapMax = 4,
+			KlubOrderDays = 6,
+			KlubMarks = true,
+			KlubMiss = 0,
+			KoleksiGold = 90,
+			KoleksiHints = 2,
+			ScopePoints = 3,
+			ScopeAutoTime = true,
+			ScopeGhost = true,
+			ScopeVerdict = true,
+			ScopeSeverity = 1f,
+			WindSnap = false,
+			WindBrake = true,
+			WindTolerance = 6f,
+			ThermoGhost = true,
+			ThermoTolerance = 6f,
+			ThermoBurn = 0,
+			StripSnap = true,
+			StripSlant = 0f,
+			StripTolerance = 2.5f,
+			StripAnySpeed = true,
+			HdmiZones = 2,
+			HdmiMarks = true,
+			HdmiDwell = 0.45f,
+			ShortDecoys = 0,
+			ShortAutoLimit = true,
+			ShortNames = true,
+			PasteArrow = true,
+			PasteZone = 0.17f,
+			PasteMarks = true,
+			SoftNeeds = 0,
+			SoftSuggest = true,
+			SoftBootWindow = 4f,
+			SoftData = 0,
+			SoftDrivers = 0,
+			SoftTraps = 0,
+			SoftDiskSlack = 14,
+			PcSlots = new PcSlot[6]
+			{
+				PcSlot.Mobo,
+				PcSlot.Cpu,
+				PcSlot.Ram,
+				PcSlot.Storage,
+				PcSlot.Storage2,
+				PcSlot.Gpu
+			},
+			PcBlockMode = 0,
+			PcNeedMarks = true,
+			PcDeposit = 1f,
+			PcIndenDays = 1,
+			PcLateChance = 0f,
+			PcBudgetSlack = 1.25f,
+			PcCables = 4,
+			PosPrefill = true,
+			PosBulkOrder = true,
+			ReturPerDay = 0,
+			AbsenTrouble = 0.12f,
+			AbsenLeave = 0.08f,
+			AbsenAdvice = 2,
+			TrxQris = 0.2f,
+			TrxSuggest = true,
+			TrxCorrects = true,
+			TrxAutoTopUp = true,
+			TrxKasirMatch = true,
+			KasirTeliti = true,
+			KasirSmart = true,
+			KasirCatch = 1f
+		},
+		new Type1099_G
+		{
+			Id = Difficulty.Sedang,
+			Name = Type870_c.Method6860_d("Sedang"),
+			Tagline = Type870_c.Method6860_d("Usaha rintisan yang wajar."),
+			StartMoney = 450000L,
+			StartInventory = new Dictionary<string, int>
+			{
+				["part_resistor"] = 5,
+				["part_solder"] = 5,
+				["part_capacitor"] = 2,
+				["part_fuse"] = 2
+			}
+		},
+		new Type1099_G
+		{
+			Id = Difficulty.Wni,
+			Name = Type870_c.Method6860_d("WNI"),
+			Tagline = Type870_c.Method6860_d("Modal tipis, laci kosong, alat seadanya."),
+			StartMoney = 300000L,
+			PriceMul = 1.25f,
+			PartMul = 1.15f,
+			CostMul = 1.2f,
+			DebtMul = 1.25f,
+			PatienceMul = 0.85f,
+			LeniencyMul = 0.8f,
+			ToolWobble = 1f,
+			ToolLock = 0,
+			BuyHints = false,
+			LateKeyCounts = true,
+			QuizCheatSheet = false,
+			FreeBench = true,
+			OtRate = 1.75f,
+			OtTired = 0.06f,
+			OtEstimate = false,
+			LoftBuildDays = 4,
+			LoftNoise = 0.9f,
+			LoakGapMin = 3,
+			LoakGapMax = 5,
+			RestoOrders = false,
+			TearHints = 0,
+			KlubGapMin = 4,
+			KlubGapMax = 6,
+			KlubOrderDays = 4,
+			KlubWords = true,
+			KlubMiss = 2,
+			KoleksiHints = 0,
+			ScopePoints = 5,
+			ScopeTrigger = true,
+			ScopeHints = false,
+			ScopeSeverity = 0.45f,
+			WindCoils = 2,
+			WindTolerance = 3f,
+			ThermoDials = 2,
+			ThermoWords = false,
+			ThermoSpring = 0.18f,
+			ThermoTolerance = 2f,
+			ThermoBurn = 2,
+			StripWires = 3,
+			StripMixed = true,
+			StripSlant = 20f,
+			StripBrittle = 3.2f,
+			StripTolerance = 1.5f,
+			StripSpeed = 650f,
+			StripRescue = 3,
+			HdmiCount = false,
+			HdmiSubtle = true,
+			HdmiDwell = 0.75f,
+			ShortDecoys = 2,
+			ShortDecoyHeat = 0.7f,
+			PasteBadges = false,
+			PasteGauge = false,
+			PasteZone = 0.09f,
+			PasteTwoPass = true,
+			PasteSubtle = true,
+			SoftNeeds = 2,
+			SoftSpec = false,
+			SoftBootKeys = 4,
+			SoftBootWindow = 1.8f,
+			SoftDistro = true,
+			SoftData = 2,
+			SoftDrivers = 3,
+			SoftDriverDecoys = true,
+			SoftTraps = 2,
+			SoftDiskSlack = 2,
+			PcSlots = new PcSlot[10]
+			{
+				PcSlot.Mobo,
+				PcSlot.Cpu,
+				PcSlot.Ram,
+				PcSlot.Storage,
+				PcSlot.Storage2,
+				PcSlot.Gpu,
+				PcSlot.Psu,
+				PcSlot.Cooler,
+				PcSlot.Case,
+				PcSlot.Fan
+			},
+			PcBlockMode = 2,
+			PcWarnShown = false,
+			PcDeposit = 0.3f,
+			PcIndenDays = 3,
+			PcLateChance = 0.5f,
+			PcPriceSwing = 0.06f,
+			PcBudgetSlack = 1.03f,
+			PcRamSlotsLit = false,
+			PcCables = 6,
+			PosHudAlert = false,
+			ReturRate = 0.3f,
+			ReturPerDay = 5,
+			AbsenTrouble = 0.25f,
+			AbsenLeave = 0.14f,
+			AbsenNotice = false,
+			AbsenAdvice = 0,
+			TrxQris = 0.4f,
+			TrxClue = false,
+			TrxTooBigStars = 0.5f,
+			TrxTooBigRep = 0.3f,
+			TrxSaldoWarn = false,
+			TrxNotice = false,
+			KasirCatch = 0.7f,
+			KasirCallPatience = 0.7f,
+			KasirHoldNeedsCourse = true,
+			KasirReportMoney = false
+		}
+	};
+
+	public static Type1099_G Method10658_A(Difficulty P_0)
+	{
+		return field11530_A[Math.Clamp((int)P_0, 0, field11530_A.Length - 1)];
+	}
+
+	public static Type1099_G Method10659_A(Type867_b P_0)
+	{
+		if (P_0 != null && P_0.Rintisan)
+		{
+			return Method10658_A((Difficulty)P_0.Difficulty);
+		}
+		return field11530_A[1];
+	}
+}

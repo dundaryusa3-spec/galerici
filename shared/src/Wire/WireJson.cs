@@ -1,0 +1,32 @@
+using System.Text.Json.Serialization;
+
+namespace ServisJaya.Shared.Wire;
+
+[JsonSourceGenerationOptions(DefaultIgnoreCondition = JsonIgnoreCondition.Never, NumberHandling = JsonNumberHandling.Strict, WriteIndented = false)]
+[JsonSerializable(typeof(ErrorBody))]
+[JsonSerializable(typeof(GuestRequest))]
+[JsonSerializable(typeof(RefreshRequest))]
+[JsonSerializable(typeof(TokenResponse))]
+[JsonSerializable(typeof(AccountResponse))]
+[JsonSerializable(typeof(ConfigResponse))]
+[JsonSerializable(typeof(FeatureInfo))]
+[JsonSerializable(typeof(ChallengeResponse))]
+[JsonSerializable(typeof(TicketRequest))]
+[JsonSerializable(typeof(TicketResponse))]
+[JsonSerializable(typeof(IdentityRequest))]
+[JsonSerializable(typeof(DeviceListResponse))]
+[JsonSerializable(typeof(EvictRequest))]
+[JsonSerializable(typeof(SlotInfo))]
+[JsonSerializable(typeof(SlotListResponse))]
+[JsonSerializable(typeof(SlotContent))]
+[JsonSerializable(typeof(SlotWriteRequest))]
+[JsonSerializable(typeof(NameRequest))]
+[JsonSerializable(typeof(RankJob))]
+[JsonSerializable(typeof(RankDayRequest))]
+[JsonSerializable(typeof(RankDayResponse))]
+[JsonSerializable(typeof(RankSeasonInfo))]
+[JsonSerializable(typeof(RankEntry))]
+[JsonSerializable(typeof(RankBoardResponse))]
+[JsonSerializable(typeof(PlaqueInfo))]
+[JsonSerializable(typeof(PlaqueListResponse))]
+public sealed partial class WireJson : JsonSerializerContext { }

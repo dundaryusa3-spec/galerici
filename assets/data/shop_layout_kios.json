@@ -1,0 +1,129 @@
+{
+ "version": 1,
+ "stage": "kios",
+ "static": "res://assets/models/shop/shop_kios.glb",
+ "bounds": {"min": [-2.6, -0.3, -0.8], "max": [6.8, 3.0, 7.2]},
+ "camera": {"focus": [1.9, 0.9, 3.4], "size": 8.28},
+ "dynamic": [
+  {"id": "door", "model": "res://assets/models/arch/door_leaf.glb", "pos": [-0.1, 0.0, 3.5], "yaw": 270, "open_yaw": 360},
+  {"id": "register", "model": "res://assets/models/front/cash_register.glb", "pos": [2.12, 1.0, 2.55], "yaw": 0},
+  {"id": "office_chair", "model": "res://assets/models/workshop/stool.glb", "pos": [5.12, 0.0, 1.07], "yaw": 180, "seat_h": 0.5},
+  {"id": "solder_station", "model": "res://assets/models/workshop/soldering_station.glb", "pos": [5.74, 0.8, 0.3], "yaw": -14},
+  {"id": "clock", "model": "res://assets/models/workshop/wall_clock.glb", "pos": [6.08, 2.1, 0.0], "yaw": 0}
+ ],
+ "upgrades": [
+  {"upgrade": "f_teras", "model": "res://assets/models/arch/outdoor_bench.glb", "pos": [-0.88, -0.04, 2.1], "yaw": 270},
+  {"upgrade": "komputer", "model": "res://assets/models/front/komputer_kasir.glb", "pos": [4.65, 1.0, 2.55], "yaw": 90},
+  {"upgrade": "f_kursi", "model": "res://assets/models/front/waiting_chair.glb", "pos": [5.1, 0.0, 5.9], "yaw": 180},
+  {"upgrade": "f_kursi", "model": "res://assets/models/front/waiting_chair.glb", "pos": [5.7, 0.0, 5.9], "yaw": 180},
+  {"upgrade": "f_baca", "model": "res://assets/models/front/waiting_chair.glb", "pos": [1.05, 0.0, 5.25], "yaw": 90},
+  {"upgrade": "f_baca", "model": "res://assets/models/front/waiting_chair.glb", "pos": [2.45, 0.0, 5.9], "yaw": 180},
+  {"upgrade": "f_baca", "model": "res://assets/models/front/side_table.glb", "pos": [1.75, 0.0, 5.85], "yaw": 0},
+  {"upgrade": "f_baca", "model": "res://assets/models/front/magazine_stack.glb", "pos": [1.72, 0.45, 5.83], "yaw": 20},
+  {"upgrade": "f_dispenser", "model": "res://assets/models/front/water_dispenser.glb", "pos": [3.15, 0.0, 6.02], "yaw": 180},
+  {"upgrade": "f_teras", "model": "res://assets/models/front/umbrella_stand.glb", "pos": [0.3, 0.0, 4.95], "yaw": 0},
+  {"upgrade": "f_kipasdinding", "model": "res://assets/models/front/wall_fan.glb", "pos": [0.0, 2.32, 5.95], "yaw": 90},
+  {"upgrade": "ac", "model": "res://assets/models/front/ac_split.glb", "pos": [0.0, 2.665, 2.1], "yaw": 90},
+  {"upgrade": "neon", "model": "res://assets/models/front/neon_sign_servis.glb", "pos": [-0.045, 1.7, 2.1], "yaw": 90},
+  {"upgrade": "plant", "model": "res://assets/models/front/plant_pot.glb", "pos": [0.4, 0.0, 0.47], "yaw": 30},
+  {"upgrade": "notice", "model": "res://assets/models/front/wall_notice_board.glb", "pos": [0.0, 1.5, 5.92], "yaw": 90},
+  {"upgrade": "chairs2", "model": "res://assets/models/front/waiting_chair.glb", "pos": [0.36, 0.0, 1.45], "yaw": 90},
+  {"upgrade": "chairs2", "model": "res://assets/models/front/waiting_chair.glb", "pos": [0.36, 0.0, 2.05], "yaw": 90}
+ ],
+ "lights": [
+  {"id": "tube_chalk", "kind": "tube", "pos": [1.45, 2.4, 0.3], "color": "#FFF1D6", "energy": 1.0, "range": 6.0},
+  {"id": "tube_shelf", "kind": "tube", "pos": [4.95, 2.4, 0.3], "color": "#FFF1D6", "energy": 1.0, "range": 6.0},
+  {"id": "sign_lamp", "kind": "sign", "pos": [-0.652, 2.8, 6.18], "color": "#FFE9BE", "energy": 0.7, "range": 2.5}
+ ],
+ "markers": {
+  "spawn_n": {"pos": [-1.3, 0, -0.7], "yaw": 0},
+  "spawn_s": {"pos": [-1.3, 0, 7.1], "yaw": 180},
+  "door_out": {"pos": [-0.9, 0, 4.1], "yaw": 90},
+  "door_in": {"pos": [0.7, 0, 4.1], "yaw": 90},
+  "queue_0": {"pos": [3.3, 0, 3.5], "yaw": 180},
+  "queue_1": {"pos": [3.3, 0, 4.3], "yaw": 180},
+  "queue_2": {"pos": [3.3, 0, 5.1], "yaw": 180},
+  "kasir_stand": {"pos": [2.5, 0, 1.9], "yaw": 0},
+  "player_counter": {"pos": [3.7, 0, 1.9], "yaw": 0},
+  "dispenser_spot": {"pos": [3.1, 0, 5.5], "yaw": 0},
+  "window_spot": {"pos": [0.7, 0, 2.7], "yaw": 270},
+  "asisten_shelf_front": {"pos": [3.9, 0, 0.9], "yaw": 180},
+  "asisten_shelf_work": {"pos": [4.5, 0, 1.5], "yaw": 180},
+  "asisten_idle": {"pos": [5.9, 0, 3.1], "yaw": 270},
+  "bench_stand": {"pos": [5.7, 0, 1.1], "yaw": 180},
+  "shelf_queue_spot": {"pos": [3.9, 0, 0.9], "yaw": 180},
+  "shelf_done_spot": {"pos": [3.1, 0, 0.9], "yaw": 180},
+  "fridge_spot": {"pos": [5.9, 0, 3.5], "yaw": 90}
+ },
+ "seats": [
+  {"id": "seat_0", "pos": [3.9, 0.451, 5.888], "yaw": 180},
+  {"id": "seat_1", "pos": [4.5, 0.451, 5.888], "yaw": 180},
+  {"id": "seat_2", "pos": [5.1, 0.451, 5.888], "yaw": 180, "upgrade": "f_kursi"},
+  {"id": "seat_3", "pos": [5.7, 0.451, 5.888], "yaw": 180, "upgrade": "f_kursi"},
+  {"id": "seat_4", "pos": [1.062, 0.451, 5.25], "yaw": 90, "upgrade": "f_baca"},
+  {"id": "seat_5", "pos": [2.45, 0.451, 5.888], "yaw": 180, "upgrade": "f_baca"},
+  {"id": "seat_6", "pos": [0.372, 0.451, 1.45], "yaw": 90, "upgrade": "chairs2"},
+  {"id": "seat_7", "pos": [0.372, 0.451, 2.05], "yaw": 90, "upgrade": "chairs2"}
+ ],
+ "slots": {
+  "counter": [
+   {"pos": [3.3, 1.0, 2.55], "yaw": 0}
+  ],
+  "queue": [
+   {"pos": [3.07, 0.622, 0.3], "yaw": 0},
+   {"pos": [3.83, 0.622, 0.3], "yaw": 0}
+  ],
+  "done": [
+   {"pos": [3.07, 1.122, 0.3], "yaw": 0},
+   {"pos": [3.83, 1.122, 0.3], "yaw": 0},
+   {"pos": [3.07, 1.622, 0.3], "yaw": 0},
+   {"pos": [3.83, 1.622, 0.3], "yaw": 0}
+  ],
+  "bench": [
+   {"pos": [5.2, 0.806, 0.42], "yaw": 0}
+  ]
+ },
+ "fx": {"dispenser_front": [3.15, 0.78, 5.83], "solder_smoke": [5.836, 0.862, 0.278]},
+ "nav": {"cell": 0.2, "min_x": -2.6, "min_z": -0.8, "cols": 47, "rows": 40, "rows_data": [
+  "01111111111100000000000000000000000000000000000",
+  "01111111111100000000000000000000000000000000000",
+  "01111111111000000000000000000000000000000000000",
+  "01111111111000000000000000000000000000000000000",
+  "01111111111000000000000000000000000000000000000",
+  "01111111111000000111111111000000000100000000000",
+  "01111111111000000111111111000000000100000000000",
+  "01111111111000000111111111111111111100000000000",
+  "01111111111000111111111111111111111110001111000",
+  "01111111111000000111111111111111111110001111000",
+  "01111110001000000111111111111111111110001111000",
+  "01111110001000000111111111111111111111111111000",
+  "01111110001000000111111111111111111111111111000",
+  "01111110001000000111111111111111111111111111000",
+  "01111110001000000111000000000000000000011111000",
+  "01111110001000000111000000000000000000011111000",
+  "01111110001000111111000000000000000000011111000",
+  "01111110001000111111000000000000000000011111000",
+  "01111111111000111111000000000000000000011111000",
+  "01111111111000111111111111111111111111111111000",
+  "01111111111000111111111111111111111111111111000",
+  "01111111111000111111111111111111111111111111000",
+  "01111111111111111111111111111111111111111111000",
+  "01111111111111111111111111111111111111111111000",
+  "01111111111111111111111111111111111111111111000",
+  "01111111111111111111111111111111111111111111000",
+  "01111111111000111111111111111111111111111111000",
+  "01111111111000001111111111111111111111111111000",
+  "01111111111000000000111111111111111111111111000",
+  "01111111111000000000111111111111111111111111000",
+  "01111111111000000000111111111111111111111111000",
+  "01111111111000000000000011111111111111111111000",
+  "01111111111000000000000000000010000000000001000",
+  "01111111111000000000000000000010000000000001000",
+  "01111111111000000000000000000010000000000001000",
+  "01111111111000000000000000000000000000000000000",
+  "01111111111000000000000000000000000000000000000",
+  "01111111111000000000000000000000000000000000000",
+  "01111111111100000000000000000000000000000000000",
+  "01111111111100000000000000000000000000000000000"
+ ]}
+}

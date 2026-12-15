@@ -1,0 +1,41 @@
+{
+  "runtimeTarget": {
+    "name": ".NETCoreApp,Version=v10.0"
+  },
+  "targets": {
+    ".NETCoreApp,Version=v10.0": {
+      "ServisJaya/1.0.0": {
+        "runtime": {
+          "ServisJaya.dll": {}
+        }
+      },
+      "ServisJaya.Shared/1.0.0": {
+        "runtime": {
+          "ServisJaya.Shared.dll": {}
+        }
+      },
+      "GodotSharp/1.0.0": {
+        "runtime": {
+          "GodotSharp.dll": {}
+        }
+      }
+    }
+  },
+  "libraries": {
+    "ServisJaya/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "ServisJaya.Shared/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    },
+    "GodotSharp/1.0.0": {
+      "type": "project",
+      "serviceable": false,
+      "sha512": ""
+    }
+  }
+}

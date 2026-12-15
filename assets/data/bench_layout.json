@@ -1,0 +1,85 @@
+{
+ "static": "res://assets/models/bench_dev/bench_desk.glb",
+ "camera": {
+  "pos": [
+   0.0,
+   0.426,
+   0.298
+  ],
+  "target": [
+   0.0,
+   0.0,
+   -0.012
+  ],
+  "fov": 38
+ },
+ "anchors": {
+  "device": [
+   0.02,
+   0.0,
+   0.0
+  ],
+  "multimeter": [
+   0.24,
+   0.0,
+   -0.02
+  ],
+  "organizer": [
+   0.02,
+   0.0,
+   -0.082
+  ],
+  "jig": [
+   0.02,
+   0.0,
+   0.082
+  ],
+  "cover_rest": [
+   0.145,
+   0.0,
+   0.0
+  ],
+  "tool_rest": [
+   0.21,
+   0.0,
+   0.11
+  ],
+  "hand_l_rest": [
+   -0.17,
+   0.0,
+   0.2
+  ],
+  "hand_r_rest": [
+   0.19,
+   0.0,
+   0.2
+  ]
+ },
+ "cover_rest_yaw": -12.0,
+ "multimeter_yaw": -4.0,
+ "organizer_yaw": 0.0,
+ "work_area": [
+  -0.17,
+  -0.14,
+  0.23,
+  0.18
+ ],
+ "screen_safe": [
+  0.27,
+  0.04,
+  0.82,
+  0.86
+ ],
+ "light": {
+  "key_dir": [
+   -0.45,
+   0.8,
+   0.25
+  ],
+  "key_color": "#FFE2B8",
+  "key_energy": 1.25,
+  "fill_color": "#C9D6F0",
+  "fill_energy": 0.35,
+  "ambient": "#5A4A40"
+ }
+}

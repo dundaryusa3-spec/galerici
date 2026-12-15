@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/.godot/mono/
+ios/shell/.godot/
+ios/shell/icon.png.import
+build/
+dist/
+*.ipa
+*.p12
+*.mobileprovision
+*.p8
+.DS_Store
+.env

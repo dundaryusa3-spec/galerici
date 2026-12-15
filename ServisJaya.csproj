@@ -1,0 +1,36 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <Import Project="$(GodotIOS)/iOS.props" Condition="'$(RuntimeIdentifier)'=='ios-arm64'" />
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>annotations</Nullable>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <EnableNETAnalyzers>false</EnableNETAnalyzers>
+    <DebugType>portable</DebugType>
+    <Optimize>true</Optimize>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src/**/*.cs" />
+    <ProjectReference Include="shared/ServisJaya.Shared.csproj"/>
+    <Reference Include="GodotSharp">
+      <HintPath>lib/GodotSharp.dll</HintPath>
+      <Private Condition="'$(RuntimeIdentifier)'!='ios-arm64'">false</Private>
+    </Reference>
+  </ItemGroup>
+  <PropertyGroup Condition="'$(RuntimeIdentifier)'=='ios-arm64'">
+    <NativeLib>Shared</NativeLib>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <StripSymbols>true</StripSymbols>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RuntimeIdentifier)'=='ios-arm64'">
+    <TrimmerRootAssembly Include="ServisJaya.Shared" />
+  </ItemGroup>
+  <Import Project="$(GodotIOS)/iOS.targets" Condition="'$(RuntimeIdentifier)'=='ios-arm64'" />
+  <Target Name="InstallGodotGame" AfterTargets="Build" Condition="'$(RuntimeIdentifier)'!='ios-arm64'">
+    <ItemGroup>
+      <RuntimeFiles Include="$(TargetPath);$(TargetDir)ServisJaya.pdb;$(TargetDir)ServisJaya.Shared.dll;$(TargetDir)ServisJaya.Shared.pdb;lib/GodotSharp.dll;runtime/*.json" />
+    </ItemGroup>
+    <Copy SourceFiles="@(RuntimeFiles)" DestinationFolder=".godot/mono/temp/bin/Debug/" SkipUnchangedFiles="true" />
+  </Target>
+</Project>
