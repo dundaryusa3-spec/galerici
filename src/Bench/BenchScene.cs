@@ -1143,6 +1143,7 @@ public class BenchScene : Node3D
 			LightSpecular = 0.15f
 		};
 		AddChild(directionalLight3D, forceReadableName: false, InternalMode.Disabled);
+        deskFill = directionalLight3D;
 		directionalLight3D.Basis = Basis.LookingAt(-new Vector3(0.4f, 0.6f, 0.75f).Normalized(), Vector3.Up);
 		if (Type165_l.field1505_B > 0.001f)
 		{
@@ -1155,6 +1156,7 @@ public class BenchScene : Node3D
 				LightSpecular = 0f
 			};
 			AddChild(directionalLight3D2, forceReadableName: false, InternalMode.Disabled);
+            deskBounce = directionalLight3D2;
 			directionalLight3D2.Basis = Basis.LookingAt(-new Vector3(-0.1f, 0.22f, 1f).Normalized(), Vector3.Up);
 		}
 		OmniLight3D node = new OmniLight3D
@@ -2220,6 +2222,8 @@ public class BenchScene : Node3D
 	}
 
     private OmniLight3D sosyDeskLight;
+    private DirectionalLight3D deskFill, deskBounce;
+    private SosyBlackout blackoutView;
     private bool sosyLampOn=true;
     private Button lampSwitch;
     private float sosyKeyEnergy;
@@ -2232,28 +2236,34 @@ public class BenchScene : Node3D
         button.AddThemeFontSizeOverride("font_size",24);
         lampSwitch = button;
         layer.AddChild(button);
-        button.Pressed += () => {sosyLampOn=!sosyLampOn;button.Text=sosyLampOn?"Desk lamp: On":"Desk lamp: Off";};
+        blackoutView = new SosyBlackout(this, Camera, bench: true);
+        button.Pressed += () =>
+        {
+            if (Type841_x.Sim?.OutageNow == true) blackoutView.Toggle();
+            else sosyLampOn = !sosyLampOn;
+            UpdateDeskLighting(0);
+        };
     }
-    private void UpdateDeskLighting()
+    private void UpdateDeskLighting(float delta)
     {
         if(sosyDeskLight==null || Camera?.Environment==null) return;
         float minute=Type841_x.State?.Minute ?? 720;
         float daylight=Mathf.Clamp(Mathf.Sin((minute-360)/720f*Mathf.Pi),0,1);
         bool noPower = Type841_x.Sim?.OutageNow == true;
-        if (lampSwitch.Disabled != noPower)
-        {
-            lampSwitch.Disabled = noPower;
-            lampSwitch.Text = noPower ? "Desk lamp: No power" : (sosyLampOn ? "Desk lamp: On" : "Desk lamp: Off");
-        }
+        blackoutView.Update(noPower && Camera.Current && IsVisibleInTree(), delta);
+        string label = noPower ? blackoutView.ButtonText : (sosyLampOn ? "Desk lamp: On" : "Desk lamp: Off");
+        if (lampSwitch.Text != label) lampSwitch.Text = label;
+        deskFill.Visible = !noPower;
+        if (deskBounce != null) deskBounce.Visible = !noPower;
         bool lit = sosyLampOn && !noPower;
         sosyDeskLight.LightEnergy=lit?Mathf.Max(Type165_l.field1507_C,1.2f):0;
-        field1550_A.LightEnergy=sosyKeyEnergy*(lit?1f:Mathf.Lerp(0.10f,0.65f,daylight));
-        Camera.Environment.AmbientLightEnergy=Type165_l.field1506_b*Mathf.Lerp(0.22f,1f,daylight);
+        field1550_A.LightEnergy=noPower ? .02f : sosyKeyEnergy*(lit?1f:Mathf.Lerp(0.10f,0.65f,daylight));
+        Camera.Environment.AmbientLightEnergy=noPower ? .07f : Type165_l.field1506_b*Mathf.Lerp(0.22f,1f,daylight);
     }
 
 	public override void _Process(double P_0)
 	{
-        UpdateDeskLighting();
+        UpdateDeskLighting((float)P_0);
 		if (Ticket == null)
 		{
 			return;

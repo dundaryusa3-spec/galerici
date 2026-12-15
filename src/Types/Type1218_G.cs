@@ -4780,7 +4780,7 @@ public partial class Type1218_G
 				Prop2120_C.PartPriceUpUntil = State.Day + 2;
 				break;
 			case "mati_lampu":
-				Prop2120_C.OutageFrom = (new float[3] { 10f, 11f, 13f })[Method11701_c(4).Next(3)] * 60f;
+				Prop2120_C.OutageFrom = Method11701_c(4).Next(510, 900);
 				Prop2120_C.OutageUntil = Prop2120_C.OutageFrom + 120f;
 				break;
 			case "viral":
@@ -4876,7 +4876,7 @@ public partial class Type1218_G
 			}
 			if (P_0 == "mati_lampu")
 			{
-				Prop2120_C.OutageFrom = 660f;
+				Prop2120_C.OutageFrom = Method11701_c(4).Next(510, 900);
 				Prop2120_C.OutageUntil = Prop2120_C.OutageFrom + 120f;
 			}
 			if (!string.IsNullOrEmpty(P_0))

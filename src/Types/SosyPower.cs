@@ -31,7 +31,7 @@ public partial class Type1218_G
 		// Use a separate daily RNG so loading a save preserves both the fault
 		// and its time without changing customer or repair rolls.
 		var roll = Method11701_c(37);
-		int minute = roll.Next(570, 900);
+		int minute = roll.Next(510, 940);
 		bool damaged = roll.Next(3) == 0;
 		return (roll.Next(5) == 0 ? minute : int.MaxValue, damaged);
 	}
@@ -39,7 +39,7 @@ public partial class Type1218_G
 	private void CheckBreaker()
 	{
 		// Keep scheduled utility cuts and rented generators independent.
-		if (!ShopOpen || !ConflictOn || State.Minute < 570 || State.Minute >= 990 ||
+		if (!ShopOpen || !ConflictOn || State.Minute < 510 || State.Minute >= 990 ||
 			TodayEvent == "mati_lampu" || State.Flags.ContainsKey(BreakerFlag))
 			return;
 
@@ -62,9 +62,11 @@ public partial class Type1218_G
 
 	public bool ResetBreaker()
 	{
-		if (!BreakerTripped || BreakerNeedsRepair)
+		if (!OutageNow || BreakerNeedsRepair)
 			return false;
-		State.Method6805_A(BreakerFlag, false);
+		// The rear panel doubles as an emergency reset during a grid interruption.
+		if (BreakerTripped) State.Method6805_A(BreakerFlag, false);
+		else Prop2120_C.OutageUntil = State.Minute;
 		if (!OutageNow)
 			Type814_X.Method6302_A("Power restored.", ToastKind.Good);
 		return true;

@@ -1836,6 +1836,8 @@ public partial class ShopScene : Node3D
 	{
 		get
 		{
+			// Night is a visual cue. Never advance orders, payments or the day clock.
+			if (Game?.OutageNow == true && !IsLoft) return 1380f;
 			if (!(Type2248_i.field18718_t >= 0f))
 			{
 				if (Game == null || Type841_x.State == null)
@@ -2168,6 +2170,7 @@ public partial class ShopScene : Node3D
                 BuildCardReader();
                 BuildBackYard();
                 BuildBreaker();
+                blackoutView = new SosyBlackout(this, Camera);
                 BuildStreet();
             }
             Camera.Position = walkPosition;
@@ -2293,6 +2296,7 @@ public partial class ShopScene : Node3D
         }
     }
 
+    private SosyBlackout blackoutView;
     private bool walkInitialized;
     private Vector3 walkPosition;
     private float walkYaw, walkPitch;
@@ -2759,6 +2763,7 @@ public partial class ShopScene : Node3D
 
 	public override void _Process(double P_0)
 	{
+        blackoutView?.Update(Active && Camera.Current && Game?.OutageNow == true, (float)P_0);
         if (walkControls != null) walkControls.Visible = WalkAllowed;
         if (Active) UpdateStreet((float)P_0);
 		if (field17984_e && Active)
@@ -6630,6 +6635,7 @@ public partial class ShopScene : Node3D
 				backgroundColor = backgroundColor.Lerp(new Color("#B9C4E0"), 0.3f * num3);
 			}
 			field18070_A.BackgroundColor = Game != null ? new Color("101a30").Lerp(new Color("9fc9de"),Mathf.Clamp(Mathf.Sin((lookMinute-360)/720f*Mathf.Pi),0,1)) : backgroundColor;
+			UpdateSosySky(lookMinute, num, num3);
 			field18070_A.AmbientLightColor = type2249_J.field18725_B;
 			field18070_A.AmbientLightEnergy = type2249_J.field18726_b * Type2248_i.field18663_B * (1f - 0.3f * num2) * (1f + 1.3f * num3);
 			field18075_B?.SetShaderParameter("strength", Type2248_i.field18688_N + 0.16f * num2 + 0.05f * num);
@@ -6651,6 +6657,15 @@ public partial class ShopScene : Node3D
 			field18073_B.Basis = Basis.LookingAt(vector, Vector3.Up);
 			field18073_B.LightColor = ((num3 > 0f) ? type2249_J.field18727_b.Lerp(new Color("#DCE6FF"), num3) : type2249_J.field18727_b);
 			field18073_B.LightEnergy = type2249_J.field18728_C * Type2248_i.field18667_D + 2.6f * num3;
+			if (Game?.OutageNow == true && !IsLoft)
+			{
+				field18070_A.AmbientLightColor = new Color("6685b5");
+				field18070_A.AmbientLightEnergy = .15f;
+				field18071_A.LightColor = new Color("a4c1ec");
+				field18071_A.LightEnergy = .025f;
+				field18072_a.LightEnergy = .01f;
+				field18073_B.LightEnergy = 0;
+			}
 			field18073_B.Visible = field18083_n && field18073_B.LightEnergy > 0.01f;
 			Method18920_U();
 			Method18821_A(type2249_J, vector);

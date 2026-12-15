@@ -6,14 +6,11 @@ namespace Recovered_d;
 
 public partial class ShopScene
 {
-    private const float FuseRepairTime = 1.2f;
-    private Node3D breakerPanel, breakerLever, fuseHolder, fuseScrew, burntLink, intactLink;
-    private Label3D breakerDisplay;
+    private Node3D breakerPanel, breakerLever, fuseHolder, fuseCore, burntLink, intactLink;
+    private Label3D breakerDisplay, fuseCaption;
     private StandardMaterial3D breakerLamp, fuseCeramic;
     private bool? lastTrip, lastFault;
-    private float fuseHold, switchBounce;
-    private int? fusePointer;
-    private Vector2 fusePosition;
+    private float switchBounce;
 
     private void BuildBreaker()
     {
@@ -73,7 +70,8 @@ public partial class ShopScene
             Block(breakerPanel, new(.21f * side, 0, .147f), new(.4f, .59f, .032f), enamel);
             Block(breakerPanel, new(.21f * side, 0, .166f), new(.35f, .55f, .018f), dark);
             Block(breakerPanel, new(.21f * side, -.37f, .14f), new(.39f, .105f, .015f), charcoal);
-            Print(new(.21f * side, -.37f, .15f), side < 0 ? "MAIN" : "FUSE", .0015f, "ffefcb");
+            var caption = Print(new(.21f * side, -.37f, .15f), side < 0 ? "MAIN" : "FUSE", .0015f, "ffefcb");
+            if (side > 0) fuseCaption = caption;
         }
         Block(breakerPanel, new(-.13f, .392f, .14f), new(.56f, .124f, .014f), amber);
         Print(new(-.13f, .392f, .15f), "MAIN BREAKER", .00135f, "192733");
@@ -97,102 +95,105 @@ public partial class ShopScene
         // Replaceable cartridge, copper contacts and slotted fasteners.
         fuseHolder = new Node3D { Name = "Fuse", Position = new(.21f, 0, .19f) };
         breakerPanel.AddChild(fuseHolder);
+        fuseCore = new Node3D { Name = "Cartridge" };
+        fuseHolder.AddChild(fuseCore);
         fuseCeramic = Paint("f7eaca");
-        Round(fuseHolder, Vector3.Zero, .078f, .235f, fuseCeramic);
+        Round(fuseCore, Vector3.Zero, .078f, .235f, fuseCeramic);
         for (int side = -1; side <= 1; side += 2)
         {
             Block(fuseHolder, new(0, side * .179f, 0), new(.17f, .152f, .042f), brass);
-            Round(fuseHolder, new(0, side * .142f, 0), .085f, .067f, brass);
+            Round(fuseCore, new(0, side * .142f, 0), .085f, .067f, brass);
             var screw = new Node3D { Position = new(0, side * .218f, .026f) };
             fuseHolder.AddChild(screw);
             Round(screw, Vector3.Zero, .032f, .024f, steel, face);
             Block(screw, new(0, 0, .013f), new(.05f, .009f, .005f), dark, .6f);
-            if (side > 0) fuseScrew = screw;
+            int index = side > 0 ? 0 : 1;
+            screw.Name = side > 0 ? "UpperTerminal" : "LowerTerminal";
+            fuseScrews[index] = screw;
+            fuseRings[index] = Paint("f6a52b");
+            fuseRings[index].EmissionEnabled = true;
+            screw.AddChild(new MeshInstance3D {
+                Mesh = new TorusMesh { InnerRadius = .037f, OuterRadius = .047f, Rings = 24, RingSegments = 6 },
+                MaterialOverride = fuseRings[index], Rotation = face, Position = new(0, 0, .009f)
+            });
         }
         intactLink = new Node3D();
         burntLink = new Node3D();
-        fuseHolder.AddChild(intactLink);
-        fuseHolder.AddChild(burntLink);
+        fuseCore.AddChild(intactLink);
+        fuseCore.AddChild(burntLink);
         Block(intactLink, new(0, 0, .079f), new(.019f, .22f, .009f), brass);
         for (int sign = -1; sign <= 1; sign += 2)
         {
             Block(burntLink, new(0, .082f * sign, .079f), new(.019f, .056f, .009f), breakerLamp);
             Block(burntLink, new(.018f * sign, .04f * sign, .08f), new(.019f, .06f, .009f), breakerLamp, .81f);
         }
+        BuildBreakerCover();
+        BuildFuseGame();
         UpdateBreaker(0);
     }
 
     // Hit-test the physical face in its own space, independent of resolution or camera pitch.
-    private int BreakerTarget(Vector2 screen)
+    private int BreakerTarget(Vector2 screen, out float height)
     {
+        height = 0;
         var origin = breakerPanel.ToLocal(Camera.ProjectRayOrigin(screen));
         if (origin.Z < .3f || origin.LengthSquared() > 1.9f * 1.9f) return 0;
         var ray = breakerPanel.GlobalTransform.Basis.Inverse() * Camera.ProjectRayNormal(screen);
         if (ray.Z >= -.001f) return 0;
         var hit = origin + ray * ((.25f - origin.Z) / ray.Z);
         if (Mathf.Abs(hit.Y) > .43f || Mathf.Abs(hit.X) > .46f) return 0;
+        height = hit.Y;
         return hit.X < 0 ? -1 : 1;
     }
 
     private bool TryBreaker(InputEvent e)
     {
-        if (breakerPanel == null || !WalkAllowed || !Game.BreakerTripped) return false;
+        if (breakerPanel == null || !WalkAllowed) return false;
+        if (fusePointer.HasValue && CaptureFusePointer(e))
+        {
+            GetViewport().SetInputAsHandled();
+            return true;
+        }
+
         int pointer;
-        bool down;
         Vector2 screen;
-        switch (e)
+        if (e is InputEventScreenTouch { Pressed: true, Canceled: false } touch)
         {
-            case InputEventScreenTouch t:
-                pointer = t.Index;
-                screen = t.Position;
-                down = t.Pressed && !t.Canceled;
-                break;
-            case InputEventMouseButton b when b.ButtonIndex == MouseButton.Left:
-                pointer = -1;
-                screen = b.Position;
-                down = b.Pressed;
-                break;
-            case InputEventScreenDrag drag when fusePointer == drag.Index:
-                fusePosition = drag.Position;
-                GetViewport().SetInputAsHandled();
-                return true;
-            case InputEventMouseMotion move when fusePointer == -1:
-                fusePosition = move.Position;
-                GetViewport().SetInputAsHandled();
-                return true;
-            default:
-                return false;
+            pointer = touch.Index;
+            screen = touch.Position;
         }
-        if (!down)
+        else if (e is InputEventMouseButton { ButtonIndex: MouseButton.Left, Pressed: true } mouse)
         {
-            if (fusePointer != pointer) return false;
-            fusePointer = null;
+            pointer = -1;
+            screen = mouse.Position;
         }
-        else
+        else return false;
+
+        if (TryBreakerCover(screen))
         {
-            int target = BreakerTarget(screen);
-            if (target == 0) return false;
-            if (fusePointer == null && target < 0)
+            CancelFuseTurn();
+            GetViewport().SetInputAsHandled();
+            return true;
+        }
+        if (!BreakerCoverOpen || !Game.OutageNow) return false;
+        int target = BreakerTarget(screen, out float height);
+        if (target == 0) return false;
+        if (target < 0)
+        {
+            if (Game.ResetBreaker())
             {
-                if (Game.ResetBreaker())
-                {
-                    Type841_x.Audio?.Method561_A("part_snap", -5f, .86f);
-                    if (!Game.OutageNow) Type841_x.Audio?.Method561_A("power_on", -9f);
-                }
-                else
-                {
-                    switchBounce = .22f;
-                    Type841_x.Audio?.Method561_A("pry_click", -6f, .74f);
-                }
+                Type841_x.Audio?.Method561_A("part_snap", -5f, .86f);
+                if (!Game.OutageNow) Type841_x.Audio?.Method561_A("power_on", -9f);
             }
-            else if (fusePointer == null && Game.BreakerNeedsRepair)
+            else
             {
-                fusePointer = pointer;
-                fusePosition = screen;
-                fuseHold = 0;
-                Type841_x.Audio?.Method561_A("screw_turn", -6f);
+                switchBounce = .22f;
+                Type841_x.Audio?.Method561_A("pry_click", -6f, .74f);
             }
         }
+        else if (Game.BreakerNeedsRepair && !fusePointer.HasValue)
+            BeginFuseTurn(height, pointer, screen);
+
         GetViewport().SetInputAsHandled();
         return true;
     }
@@ -200,38 +201,17 @@ public partial class ShopScene
     private void UpdateBreaker(float dt)
     {
         if (breakerPanel == null || Game == null) return;
-        bool tripped = Game.BreakerTripped;
-        if (fusePointer.HasValue)
-        {
-            if (!WalkAllowed || !Game.BreakerNeedsRepair || BreakerTarget(fusePosition) != 1)
-                fusePointer = null;
-            else
-            {
-                float previous = fuseHold;
-                fuseHold += dt / FuseRepairTime;
-                if (previous < .5f && fuseHold >= .5f)
-                    Type841_x.Audio?.Method561_A("screw_turn", -6f, 1.1f);
-                if (fuseHold >= 1)
-                {
-                    fusePointer = null;
-                    if (Game.RepairBreaker()) Type841_x.Audio?.Method561_A("screw_done", -5f);
-                }
-            }
-        }
+        bool tripped = Game.OutageNow;
         bool fault = Game.BreakerNeedsRepair;
         if (lastTrip == false && tripped) Type841_x.Audio?.Method561_A("power_down", -9f);
-        if (lastTrip != tripped || lastFault != fault || fuseHold > 0)
+        if (lastTrip != tripped || lastFault != fault)
         {
-            if (!fusePointer.HasValue) fuseHold = 0;
             var light = new Color(fault ? "ff5340" : tripped ? "ffc550" : "74eda7");
             breakerLamp.AlbedoColor = breakerLamp.Emission = breakerDisplay.Modulate = light;
-            breakerDisplay.Text = fuseHold > 0 ? $"{(int)(100 * fuseHold)}%" : fault ? "FAULT" : tripped ? "OFF" : "ON";
-            fuseCeramic.AlbedoColor = new Color(fault ? "503636" : "f7eaca");
-            intactLink.Visible = !fault;
-            burntLink.Visible = fault;
-            fuseScrew.Rotation = new(0, 0, -Mathf.Tau * fuseHold);
-            fuseHolder.Position = new(.21f, 0, .19f + .045f * Mathf.Sin(Mathf.Pi * fuseHold));
+            breakerDisplay.Text = fault ? "FAULT" : tripped ? "OFF" : "ON";
+            ResetFuseGame(fault);
         }
+        if (fault) UpdateFuseGame(dt);
         breakerLamp.EmissionEnergyMultiplier = fault ? .85f + .5f * Mathf.Sin(streetTime * 6) : .45f;
         switchBounce = Mathf.Max(0, switchBounce - dt);
         float angle = tripped ? .84f - .42f * Mathf.Sin(Mathf.Pi * switchBounce / .22f) : -.84f;

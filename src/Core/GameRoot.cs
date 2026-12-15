@@ -21,7 +21,7 @@ using ServisJaya;
 namespace Recovered_a;
 
 [ScriptPath("res://src/Core/GameRoot.cs")]
-public class GameRoot : Node
+public partial class GameRoot : Node
 {
 	public enum Screen
 	{
@@ -551,6 +551,7 @@ public class GameRoot : Node
 		{
 			return;
 		}
+		if (UpdateBlackoutThreat((float)P_0)) return;
 		Type841_x.Sim.Method12164_A(P_0);
 		if ((!Type1045_v.Active || field7618_D) && Type841_x.Sim.DayActive && !Transitioning)
 		{
