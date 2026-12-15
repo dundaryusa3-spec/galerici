@@ -1,0 +1,46 @@
+name: Sosy iPhone IPA
+on:
+  push:
+    branches: [sosy-ios-intel]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: sosy-ipa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  ipa:
+    runs-on: macos-26-intel
+    timeout-minutes: 30
+    env:
+      SOSY_CACHE: ${{ github.workspace }}/build/cache
+      DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.405'
+      - uses: actions/cache@v4
+        with:
+          path: |
+            build/cache
+            ~/.nuget/packages
+          key: sosy-4.7.2-x64-10.0.405-${{ hashFiles('**/*.csproj', 'ios/fetch.py') }}
+          restore-keys: sosy-4.7.2-x64-10.0.405-
+      - name: Compile iPhone arm64 and verify the IPA
+        run: |
+          uname -m
+          xcodebuild -version
+          dotnet --version
+          bash ios/build.sh
+      - if: failure()
+        run: test ! -f build/publish.log || tail -40 build/publish.log
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sosys-Workbench-iPhone
+          path: dist/
+          if-no-files-found: error
+          compression-level: 0
