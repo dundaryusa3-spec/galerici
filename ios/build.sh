@@ -10,15 +10,16 @@ python3 ios/fetch.py "$cache"
 stage="$(mktemp -d "$work/ios.XXXXXX")"
 mkdir -p "$stage/shell" "$stage/xcode" "$stage/Payload"
 ditto -x -k "$cache/editor.zip" "$stage"
-resources="$stage/Godot_mono.app/Contents/Resources"
 godot="$stage/Godot_mono.app/Contents/MacOS/Godot"
-unzip -oq "$resources/GodotSharp/Tools/nupkgs/Godot.NET.Sdk.4.7.2.nupkg" 'Sdk/iOS.*' -d "$stage"
 cp ios/shell/{icon.png,project.godot,export_presets.cfg,Launch.tscn} "$stage/shell/"
 printf '\ncustom_template/release="%s/ios.zip"\n' "$cache" >> "$stage/shell/export_presets.cfg"
 
 # NativeAOT compiles only the device slice. Keep the game and engine builds independent.
+sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+test -d "$sdk/usr/lib"
+echo "NativeAOT iPhone SDK: $sdk"
 dotnet publish ServisJaya.csproj -c Release -r ios-arm64 --self-contained true \
-  -p:GodotIOS="$stage/Sdk" -p:XCodePath="$(xcode-select -p)" -o "$stage/native" > "$work/publish.log" 2>&1 &
+  -p:SysRoot="$sdk" -o "$stage/native" > "$work/publish.log" 2>&1 &
 native_pid=$!
 "$godot" --headless --path "$stage/shell" --export-release iOS "$stage/xcode/Sosy.ipa"
 "$godot" --headless --path "$stage/shell" --script "$PWD/ios/pack.gd" -- "$PWD" "$stage/xcode/Sosy.pck"

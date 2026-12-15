@@ -1,5 +1,4 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="$(GodotIOS)/iOS.props" Condition="'$(RuntimeIdentifier)'=='ios-arm64'" />
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>annotations</Nullable>
@@ -19,14 +18,23 @@
     </Reference>
   </ItemGroup>
   <PropertyGroup Condition="'$(RuntimeIdentifier)'=='ios-arm64'">
+    <!-- .NET 10 finds the iPhone SDK with xcrun. Do not append Godot's legacy
+         second sysroot, which overrides the SDK selected by the .NET linker. -->
+    <PublishAot>true</PublishAot>
+    <PublishAotUsingRuntimePack>true</PublishAotUsingRuntimePack>
+    <UseNativeAOTRuntime>true</UseNativeAOTRuntime>
+    <AppleMinOSVersion>15.0</AppleMinOSVersion>
+    <LinkStandardCPlusPlusLibrary>true</LinkStandardCPlusPlusLibrary>
+    <NativeDebugSymbols>false</NativeDebugSymbols>
     <NativeLib>Shared</NativeLib>
     <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
     <StripSymbols>true</StripSymbols>
   </PropertyGroup>
   <ItemGroup Condition="'$(RuntimeIdentifier)'=='ios-arm64'">
+    <TrimmerRootAssembly Include="GodotSharp" />
+    <TrimmerRootAssembly Include="ServisJaya" />
     <TrimmerRootAssembly Include="ServisJaya.Shared" />
   </ItemGroup>
-  <Import Project="$(GodotIOS)/iOS.targets" Condition="'$(RuntimeIdentifier)'=='ios-arm64'" />
   <Target Name="InstallGodotGame" AfterTargets="Build" Condition="'$(RuntimeIdentifier)'!='ios-arm64'">
     <ItemGroup>
       <RuntimeFiles Include="$(TargetPath);$(TargetDir)ServisJaya.pdb;$(TargetDir)ServisJaya.Shared.dll;$(TargetDir)ServisJaya.Shared.pdb;lib/GodotSharp.dll;runtime/*.json" />
