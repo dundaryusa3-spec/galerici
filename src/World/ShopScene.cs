@@ -4459,19 +4459,22 @@ public partial class ShopScene : Node3D
 
 	public override void _UnhandledInput(InputEvent P_0)
     {
+        // Keep one physical pointer throughout a tap or a breaker hold.
+        // The duplicate mouse press from iOS otherwise claims the fuse first.
+        if (P_0.Device == InputEvent.DeviceIdEmulation && P_0 is InputEventMouse) return;
         if (walkInitialized && !IsLoft && (TryBreaker(P_0) || TryBackDoor(P_0))) return;
         if(TryCounterTools(P_0) || TryRegister(P_0) || TryComputer(P_0))return;
-        if (WalkAllowed && Game.OutageNow && blackoutView?.CenterTap(P_0, GetViewport().GetVisibleRect().Size) == true)
-        {
-            GetViewport().SetInputAsHandled();
-            return;
-        }
-        if(WalkAllowed && AtCounter)
+        if(WalkAllowed && AtCounter && Game.CounterVisit != null)
         {
             Vector2? click=P_0 is InputEventMouseButton b && b.Pressed && b.ButtonIndex==MouseButton.Left ? b.Position : P_0 is InputEventScreenTouch touch && touch.Pressed ? touch.Position : null;
             var customerPoint=Layout.Method18698_A("queue_0").field17895_A+Vector3.Up*1.2f;
             if(click!=null && !Camera.IsPositionBehind(customerPoint) && (click.Value-Camera.UnprojectPosition(customerPoint)).Length()<120)
             {Type814_X.Method6301_b("counter");GetViewport().SetInputAsHandled();return;}
+        }
+        if (WalkAllowed && Game.OutageNow && blackoutView?.CenterTap(P_0, GetViewport().GetVisibleRect().Size) == true)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
         }
         if (WalkAllowed && P_0 is InputEventMouseMotion motion && Input.IsMouseButtonPressed(MouseButton.Right))
         {
