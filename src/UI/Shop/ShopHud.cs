@@ -686,7 +686,7 @@ public class ShopHud : Control
 
 	public Rect2 PrepArrow => field17016_A?.LastArrow ?? default(Rect2);
 
-	private const float HudScale = .8f;
+	private const float HudScale = .67f;
 	private float TicketsTop => 24f + (226f - 24f) * HudScale;
 
 	public Rect2 LoftArrow => field17023_a?.LastArrow ?? default(Rect2);

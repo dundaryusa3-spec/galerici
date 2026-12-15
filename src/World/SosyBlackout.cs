@@ -95,13 +95,13 @@ internal sealed class SosyBlackout
         Stamp("REC", 27);
         counter = Stamp("00:00:00", 86);
         if (bench) return;
-        toggle = Type1419_p.Method14075_A(ButtonText, BtnStyle.Dark, 20, Toggle);
+        toggle = Type1419_p.Method14075_A(ButtonText, BtnStyle.Dark, 18, Toggle);
         toggle.AnchorLeft = toggle.AnchorRight = 1;
         toggle.AnchorTop = toggle.AnchorBottom = .61f;
-        toggle.OffsetLeft = -206;
+        toggle.OffsetLeft = -183;
         toggle.OffsetRight = -28;
-        toggle.OffsetTop = -26;
-        toggle.OffsetBottom = 26;
+        toggle.OffsetTop = -23;
+        toggle.OffsetBottom = 23;
         overlay.AddChild(toggle);
     }
 
