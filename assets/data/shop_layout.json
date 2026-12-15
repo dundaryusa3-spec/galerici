@@ -15,7 +15,7 @@
  ],
  "upgrades": [
   {"upgrade": "f_teras", "model": "res://assets/models/arch/outdoor_bench.glb", "pos": [-0.88, -0.04, 2.1], "yaw": 270},
-  {"upgrade": "komputer", "model": "res://assets/models/front/komputer_kasir.glb", "pos": [4.65, 1.0, 2.55], "yaw": 90},
+  {"upgrade": "komputer", "model": "res://assets/models/front/komputer_kasir.glb", "pos": [4.65, 1.0, 2.55], "yaw": -117},
   {"upgrade": "f_kursi", "model": "res://assets/models/front/waiting_chair.glb", "pos": [5.1, 0.0, 5.9], "yaw": 180},
   {"upgrade": "f_kursi", "model": "res://assets/models/front/waiting_chair.glb", "pos": [5.7, 0.0, 5.9], "yaw": 180},
   {"upgrade": "f_baca", "model": "res://assets/models/front/waiting_chair.glb", "pos": [1.05, 0.0, 5.25], "yaw": 90},

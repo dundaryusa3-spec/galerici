@@ -2367,7 +2367,10 @@ public class ShopScene : Node3D
         walkControls = new Control { MouseFilter = Control.MouseFilterEnum.Ignore };
         walkControls.SetAnchorsAndOffsetsPreset(Control.LayoutPreset.FullRect);
         walkLayer.AddChild(walkControls);
-        var joystick=new SosyJoystick {Position=new Vector2(18,-128),AnchorTop=1,AnchorBottom=1};
+        var joystick=new SosyJoystick {
+            AnchorTop=1, AnchorBottom=1,
+            Position=new Vector2(52, -SosyJoystick.Diameter-18)
+        };
         joystick.Changed = value => walkPad=value;
         walkControls.AddChild(joystick);
     }

@@ -3,13 +3,15 @@ using Godot;
 namespace Recovered_d;
 public class SosyJoystick : Control
 {
+    public const float Diameter = 136f;
+    private const float Travel = Diameter * 35f / 110f;
     public Action<Vector2> Changed;
     private Vector2 stick;
     private bool held;
     private int finger=-1;
     public SosyJoystick()
     {
-        CustomMinimumSize=new Vector2(110,110);
+        CustomMinimumSize=Vector2.One * Diameter;
         Size=CustomMinimumSize;
         MouseFilter=MouseFilterEnum.Stop;
         GuiInput += HandleInput;
@@ -19,14 +21,15 @@ public class SosyJoystick : Control
     {
         if (!held) return;
         var center=Size*.5f;
-        DrawCircle(center,49,new Color(.09f,.12f,.17f,.28f));
-        DrawArc(center,49,0,Mathf.Tau,48,new Color(.93f,.80f,.47f,.65f),2,true);
-        DrawCircle(center+stick*35,19,new Color(.95f,.85f,.62f,.55f));
-        DrawCircle(center+stick*35,13,new Color(.22f,.29f,.36f,.95f));
+        const float scale = Diameter / 110f;
+        DrawCircle(center,49*scale,new Color(.09f,.12f,.17f,.28f));
+        DrawArc(center,49*scale,0,Mathf.Tau,48,new Color(.93f,.80f,.47f,.65f),2*scale,true);
+        DrawCircle(center+stick*Travel,19*scale,new Color(.95f,.85f,.62f,.55f));
+        DrawCircle(center+stick*Travel,13*scale,new Color(.22f,.29f,.36f,.95f));
     }
     private void Move(Vector2 pos)
     {
-        stick=(pos-Size*.5f)/35;
+        stick=(pos-Size*.5f)/Travel;
         if(stick.Length()>1)stick=stick.Normalized();
         Changed?.Invoke(stick.Length()<.12f?Vector2.Zero:stick);
         QueueRedraw();
