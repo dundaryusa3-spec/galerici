@@ -4459,9 +4459,10 @@ public partial class ShopScene : Node3D
 
 	public override void _UnhandledInput(InputEvent P_0)
     {
-        // Keep one physical pointer throughout a tap or a breaker hold.
-        // The duplicate mouse press from iOS otherwise claims the fuse first.
-        if (P_0.Device == InputEvent.DeviceIdEmulation && P_0 is InputEventMouse) return;
+        // A finger generates an extra mouse event on iOS. In the desktop
+        // mobile preview the same conversion also happens in reverse.
+        // Keep synthesized drags available to the touch camera.
+        if (P_0.Device == InputEvent.DeviceIdEmulation && P_0 is InputEventMouse or InputEventScreenTouch) return;
         if (walkInitialized && !IsLoft && (TryBreaker(P_0) || TryBackDoor(P_0))) return;
         if(TryCounterTools(P_0) || TryRegister(P_0) || TryComputer(P_0))return;
         if(WalkAllowed && AtCounter && Game.CounterVisit != null)
