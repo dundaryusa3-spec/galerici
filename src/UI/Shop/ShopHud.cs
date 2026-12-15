@@ -27,7 +27,7 @@ using ServisJaya;
 namespace Recovered_D;
 
 [ScriptPath("res://src/UI/Shop/ShopHud.cs")]
-public class ShopHud : Control
+public partial class ShopHud : Control
 {
 	public class Type2025_A : MethodName
 	{
@@ -686,7 +686,7 @@ public class ShopHud : Control
 
 	public Rect2 PrepArrow => field17016_A?.LastArrow ?? default(Rect2);
 
-	private const float HudScale = .67f;
+	private const float HudScale = Type1419_p.GameplayScale;
 	private float TicketsTop => 24f + (226f - 24f) * HudScale;
 
 	public Rect2 LoftArrow => field17023_a?.LastArrow ?? default(Rect2);
@@ -941,11 +941,11 @@ public class ShopHud : Control
 				}
 			});
 			hBoxContainer.AddChild(field16979_a, forceReadableName: false, InternalMode.Disabled);
-			field16975_A.AddChild(hBoxContainer, forceReadableName: false, InternalMode.Disabled);
+			AddPauseBar(hBoxContainer);
 		}
 		else
 		{
-			field16975_A.AddChild(field16977_A, forceReadableName: false, InternalMode.Disabled);
+			AddPauseBar(field16977_A);
 		}
 		field16980_A = new Type1761_m
 		{
@@ -967,7 +967,7 @@ public class ShopHud : Control
 		AddChild(field16981_A, forceReadableName: false, InternalMode.Disabled);
 		field16982_A = new Type1769_g
 		{
-			Name = "Tickets"
+			Name = "Tickets", Visible = false, ProcessMode = ProcessModeEnum.Disabled
 		};
 		Type2049_R.Method17852_A(field16982_A, 0f, 0f, 28f, TicketsTop);
 		AddChild(field16982_A, forceReadableName: false, InternalMode.Disabled);
@@ -984,7 +984,8 @@ public class ShopHud : Control
 		field16981_A.PivotOffsetRatio = new Vector2(.5f, 0);
 		field16983_A.PivotOffsetRatio = Vector2.One;
 		field16975_A.Scale = field16980_A.Scale = field16981_A.Scale =
-			field16982_A.Scale = field16983_A.Scale = Vector2.One * HudScale;
+			field16982_A.Scale = Vector2.One * HudScale;
+		field16983_A.Scale = Vector2.One * Type1419_p.GameplayButtonScale;
 		field16984_A = new Type1788_I
 		{
 			Name = "Prompt"
@@ -1053,6 +1054,7 @@ public class ShopHud : Control
 		Type976_p.A(Method17629_b);
 		if (Type841_x.Sim != null)
 		{
+			if (Type841_x.Sim.Speed > 1f) Type841_x.Sim.Speed = 1f;
 			field16977_A.Method15841_A(Type841_x.Sim.Speed);
 			field16976_A.Sign.Open = Type841_x.Sim.ShopOpen;
 			if (Type841_x.Sim.Speed > 0f)
@@ -1061,6 +1063,7 @@ public class ShopHud : Control
 			}
 		}
 		field17002_b = Type841_x.field7594_A.Next(Type1207_C.field12129_q.Length);
+		BuildHudSwipes();
 		Method17625_a();
 	}
 
@@ -1124,12 +1127,15 @@ public class ShopHud : Control
 		float num6 = Type976_p.Method7683_a(20f);
 		float safeTop = Type976_p.SafeTop;
 		float safeBottom = Type976_p.SafeBottom;
-		Method17627_A(field16975_A, 28f + num4 - 130f * (1f - num), 24f + safeTop);
+		float left = 28f + num4 - 130f * (1f - num);
+		Method17627_A(field16975_A, left, 24f + safeTop - (220f + safeTop) * clockSwipe.Fold);
+		Method17627_A(pauseBar, left, 34f + safeTop + field16975_A.Size.Y * HudScale - (270f + safeTop) * pauseSwipe.Fold);
+		pauseBar.Modulate = new Color(1f, 1f, 1f, num * (1f - pauseSwipe.Fold));
 		field16975_A.Modulate = new Color(1f, 1f, 1f, num);
 		Method17627_A(field16982_A, 28f + num4 - 130f * (1f - num), TicketsTop + safeTop);
-		Method17627_A(field16980_A, -28f - num5 + 130f * (1f - num2), 24f + safeTop);
+		Method17627_A(field16980_A, -28f - num5 + 130f * (1f - num2), 24f + safeTop - (270f + safeTop) * walletSwipe.Fold);
 		field16980_A.Modulate = new Color(1f, 1f, 1f, num2);
-		field16981_A.OffsetTop = 24f + safeTop - 60f * (1f - num2);
+		field16981_A.OffsetTop = 24f + safeTop - 60f * (1f - num2) - (150f + safeTop) * newsSwipe.Fold;
 		field16981_A.OffsetBottom = field16981_A.OffsetTop + 60f;
 		field16981_A.Modulate = new Color(1f, 1f, 1f, num2);
 		Method17627_A(field16983_A, -20f - num6, -20f - safeBottom + 170f * (1f - num3));
@@ -1146,6 +1152,7 @@ public class ShopHud : Control
 
 	public override void _Process(double P_0)
 	{
+		UpdateHudSwipes();
 		Type1218_G sim = Type841_x.Sim;
 		if (sim == null || Type841_x.State == null || !IsVisibleInTree())
 		{
@@ -1819,8 +1826,7 @@ public class ShopHud : Control
 		Method17642_a("pos");
 		goto IL_0205;
 		IL_0106:
-		Method17640_A(3, true);
-		goto IL_0205;
+		return;
 		IL_00ec:
 		Method17640_A(1, true);
 		goto IL_0205;
@@ -1838,8 +1844,7 @@ public class ShopHud : Control
 		}
 		return;
 		IL_00f9:
-		Method17640_A(2, true);
-		goto IL_0205;
+		return;
 		IL_0205:
 		GetViewport().SetInputAsHandled();
 		return;
@@ -1869,14 +1874,14 @@ public class ShopHud : Control
 			}
 			else
 			{
-				Method17640_A(Mathf.RoundToInt(Mathf.Max(1f, field16993_A)), true);
+				Method17640_A(1, true);
 			}
 		}
 	}
 
 	private void Method17640_A(int P_0, bool P_1)
 	{
-		if (Type841_x.Sim == null || !Type841_x.Sim.DayActive)
+		if (P_0 < 0 || P_0 > 1 || Type841_x.Sim == null || !Type841_x.Sim.DayActive)
 		{
 			return;
 		}

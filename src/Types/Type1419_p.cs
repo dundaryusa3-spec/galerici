@@ -12,6 +12,8 @@ namespace Recovered_c;
 
 public static class Type1419_p
 {
+	public const float GameplayScale = .60f;
+	public const float GameplayButtonScale = .50f;
 
 	public static readonly Color field13935_A = new Color("#F3E8C6");
 

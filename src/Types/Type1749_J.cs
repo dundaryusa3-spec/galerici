@@ -53,23 +53,25 @@ public class Type1749_J : Control, Type1445_s
 
 	private int field15353_B = -1;
 
-	private const float field15354_A = 70f;
+	private const float ButtonWidth = 70f;
 
-	private const float field15355_a = 44f;
+	private const float ButtonHeight = 44f;
 
-	private const float field15356_B = 5f;
+	private const float Inset = 5f;
 
-	private static readonly string[] field15357_A = new string[4]
+	private const float DragThreshold = 12f;
+	private int? pressedPointer;
+	private Vector2 pressOrigin;
+
+	private static readonly string[] field15357_A = new string[2]
 	{
 		Type870_c.Method6860_d("Jeda waktu  [Spasi]"),
-		Type870_c.Method6860_d("Kecepatan normal  [1]"),
-		Type870_c.Method6860_d("Cepat  [2]"),
-		Type870_c.Method6860_d("Sangat cepat  [3]")
+		Type870_c.Method6860_d("Kecepatan normal  [1]")
 	};
 
 	public override bool _HasPoint(Vector2 P_0)
 	{
-		return Type1419_p.Method14068_A(this, P_0);
+		return Method15842_A(P_0) >= 0;
 	}
 
 	[SpecialName]
@@ -104,21 +106,17 @@ public class Type1749_J : Control, Type1445_s
 
 	public override void _Ready()
 	{
-		base.CustomMinimumSize = new Vector2(290f, 58f);
+		base.CustomMinimumSize = new Vector2(2 * Inset + field15357_A.Length * ButtonWidth, 58f);
 		base.MouseFilter = MouseFilterEnum.Stop;
 		base.MouseDefaultCursorShape = CursorShape.PointingHand;
 		base.SizeFlagsHorizontal = SizeFlags.ShrinkBegin;
-		base.MouseExited += delegate
-		{
-			field15352_a = -1;
-			field15353_B = -1;
-			QueueRedraw();
-		};
+		base.MouseExited += Method15856_A;
+		base.VisibilityChanged += Method15856_A;
 	}
 
 	public void Method15841_A(float P_0)
 	{
-		int num = Mathf.Clamp(Mathf.RoundToInt(P_0), 0, 3);
+		int num = P_0 > 0f ? 1 : 0;
 		if (num != field15351_A)
 		{
 			field15351_A = num;
@@ -126,19 +124,16 @@ public class Type1749_J : Control, Type1445_s
 		}
 	}
 
+	private static Rect2 ButtonRect(int index)
+	{
+		return new Rect2(Inset + index * ButtonWidth, Inset, ButtonWidth, ButtonHeight);
+	}
+
 	private int Method15842_A(Vector2 P_0)
 	{
-		Rect2 rect = Type1419_p.Method14067_A(this);
-		if (P_0.Y < rect.Position.Y || P_0.Y > rect.End.Y)
-		{
-			return -1;
-		}
-		int num = Mathf.FloorToInt((P_0.X - 5f) / 70f);
-		if (num < 0 || num >= 4)
-		{
-			return -1;
-		}
-		return num;
+		for (int i = 0; i < field15357_A.Length; i++)
+			if (ButtonRect(i).HasPoint(P_0)) return i;
+		return -1;
 	}
 
 	public override string _GetTooltip(Vector2 P_0)
@@ -153,51 +148,65 @@ public class Type1749_J : Control, Type1445_s
 
 	public override void _GuiInput(InputEvent P_0)
 	{
-		if (P_0 is InputEventMouseMotion inputEventMouseMotion)
+		// Handle each physical pointer once when touch and mouse emulation are both active.
+		if (P_0.Device == InputEvent.DeviceIdEmulation) return;
+		if (P_0 is InputEventMouseMotion motion)
 		{
-			int num = Method15842_A(inputEventMouseMotion.Position);
-			if (num != field15352_a)
+			int hover = Method15842_A(motion.Position);
+			if (hover != field15352_a)
 			{
-				field15352_a = num;
-				if (num >= 0)
-				{
-					Type841_x.Audio?.Method561_A("ui_hover", -14f);
-				}
+				field15352_a = hover;
+				if (hover >= 0) Type841_x.Audio?.Method561_A("ui_hover", -14f);
 				QueueRedraw();
 			}
+			CheckDrag(-1, motion.Position);
+		}
+		else if (P_0 is InputEventScreenDrag drag)
+			CheckDrag(drag.Index, drag.Position);
+		else if (P_0 is InputEventMouseButton { ButtonIndex: MouseButton.Left } mouse)
+			HandleButton(-1, mouse.Position, mouse.Pressed, mouse.Canceled);
+		else if (P_0 is InputEventScreenTouch touch)
+			HandleButton(touch.Index, touch.Position, touch.Pressed, touch.Canceled);
+	}
+
+	private void CheckDrag(int pointer, Vector2 position)
+	{
+		if (pressedPointer == pointer && (Method15842_A(position) != field15353_B ||
+			position.DistanceSquaredTo(pressOrigin) > DragThreshold * DragThreshold))
+			Method15856_A();
+	}
+
+	private void HandleButton(int pointer, Vector2 position, bool pressed, bool canceled)
+	{
+		if (pressedPointer.HasValue && pressedPointer != pointer) return;
+		int index = Method15842_A(position);
+		if (pressed && !canceled && index >= 0)
+		{
+			pressOrigin = position;
+			pressedPointer = pointer;
+			field15353_B = index;
 		}
 		else
 		{
-			if (!(P_0 is InputEventMouseButton inputEventMouseButton) || inputEventMouseButton.ButtonIndex != MouseButton.Left)
-			{
-				return;
-			}
-			int num2 = Method15842_A(inputEventMouseButton.Position);
-			if (inputEventMouseButton.Pressed)
-			{
-				field15353_B = num2;
-				QueueRedraw();
-				return;
-			}
-			if (field15353_B >= 0 && field15353_B == num2)
-			{
-				field15350_A?.Invoke(num2);
-			}
+			bool activate = !canceled && !pressed && index >= 0 && pressedPointer == pointer &&
+				field15353_B == index && position.DistanceSquaredTo(pressOrigin) <= DragThreshold * DragThreshold;
+			pressedPointer = null;
 			field15353_B = -1;
-			QueueRedraw();
-			AcceptEvent();
+			if (activate) field15350_A?.Invoke(index);
 		}
+		QueueRedraw();
+		AcceptEvent();
 	}
 
 	public override void _Draw()
 	{
-		Rect2 rect = new Rect2(0f, 0f, base.Size.X, 54f);
+		Rect2 rect = new Rect2(0f, 0f, base.CustomMinimumSize.X, 54f);
 		DrawStyleBox(Type1419_p.Method14062_A(new Color(0f, 0f, 0f, 0.25f), 16), new Rect2(rect.Position + new Vector2(0f, 4f), rect.Size));
 		DrawStyleBox(Type1419_p.Method14062_A(Type1419_p.field13953_J, 16), rect);
 		DrawStyleBox(Type1419_p.Method14062_A(Type1419_p.field13951_I, 13), rect.Grow(-3f));
-		for (int i = 0; i < 4; i++)
+		for (int i = 0; i < field15357_A.Length; i++)
 		{
-			Rect2 rect2 = new Rect2(5f + (float)i * 70f, 5f, 70f, 44f);
+			Rect2 rect2 = ButtonRect(i);
 			bool flag = i == field15351_A;
 			Color color = (flag ? Type1419_p.field13939_C : Type1419_p.field13956_k);
 			if (flag)
@@ -208,14 +217,14 @@ public class Type1749_J : Control, Type1445_s
 				DrawStyleBox(Type1419_p.Method14062_A(color3, 11), rect2.Grow(-1f));
 				DrawStyleBox(Type1419_p.Method14062_A(color2, 10), new Rect2(rect2.Position + new Vector2(2f, 2f), rect2.Size - new Vector2(4f, 7f)));
 			}
-			else if (i == field15352_a)
+			else if (i == field15352_a || i == field15353_B)
 			{
 				DrawStyleBox(Type1419_p.Method14062_A(new Color(1f, 1f, 1f, (i == field15353_B) ? 0.2f : 0.1f), 10), rect2.Grow(-2f));
 			}
 			Vector2 vector = rect2.GetCenter() + new Vector2(0f, flag ? (-2) : 0);
 			if (!flag)
 			{
-				color = new Color(color, (i == field15352_a) ? 1f : 0.8f);
+				color = new Color(color, (i == field15352_a || i == field15353_B) ? 1f : 0.8f);
 			}
 			if (i == 0)
 			{
@@ -223,21 +232,12 @@ public class Type1749_J : Control, Type1445_s
 				DrawRect(new Rect2(vector.X + 2f, vector.Y - 9f, 6f, 18f), color);
 				continue;
 			}
-			float num2 = 12f;
-			float num3 = 18f;
-			float num4 = 1f;
-			float num5 = (float)i * num2 + (float)(i - 1) * num4;
-			float num6 = vector.X - num5 * 0.5f;
-			for (int j = 0; j < i; j++)
+			DrawColoredPolygon(new Vector2[]
 			{
-				DrawColoredPolygon(new Vector2[3]
-				{
-					new Vector2(num6, vector.Y - num3 * 0.5f),
-					new Vector2(num6 + num2, vector.Y),
-					new Vector2(num6, vector.Y + num3 * 0.5f)
-				}, color);
-				num6 += num2 + num4;
-			}
+				vector + new Vector2(-6f, -9f),
+				vector + new Vector2(6f, 0f),
+				vector + new Vector2(-6f, 9f)
+			}, color);
 		}
 	}
 
@@ -430,9 +430,9 @@ public class Type1749_J : Control, Type1445_s
 		}
 	}
 
-	[CompilerGenerated]
 	private void Method15856_A()
 	{
+		pressedPointer = null;
 		field15352_a = -1;
 		field15353_B = -1;
 		QueueRedraw();

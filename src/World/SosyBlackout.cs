@@ -1,8 +1,6 @@
 using Godot;
 using Recovered_a;
 using Recovered_c;
-using Recovered_k;
-using ServisJaya;
 
 namespace Recovered_d;
 
@@ -46,7 +44,10 @@ internal sealed class SosyBlackout
     private readonly CanvasLayer overlay;
     private readonly ShaderMaterial material;
     private readonly SpotLight3D beam;
-    private readonly Type1446_h toggle;
+    private int? tapId;
+    private Vector2 tapStart;
+    private ulong tapTime;
+    public bool Lit => beam.Visible;
     private readonly Label counter;
     private readonly Control led;
     private float elapsed;
@@ -94,26 +95,53 @@ internal sealed class SosyBlackout
         }
         Stamp("REC", 27);
         counter = Stamp("00:00:00", 86);
-        if (bench) return;
-        toggle = Type1419_p.Method14075_A(ButtonText, BtnStyle.Dark, 18, Toggle);
-        toggle.AnchorLeft = toggle.AnchorRight = 1;
-        toggle.AnchorTop = toggle.AnchorBottom = .61f;
-        toggle.OffsetLeft = -183;
-        toggle.OffsetRight = -28;
-        toggle.OffsetTop = -23;
-        toggle.OffsetBottom = 23;
-        overlay.AddChild(toggle);
+    }
+
+    // Only capture an unclaimed tap. Dragging still reaches camera controls.
+    public bool CenterTap(InputEvent e, Vector2 size)
+    {
+        if (!overlay.Visible || Type1422_Q.AnyOpen) return false;
+        int id;
+        Vector2 pos;
+        bool down, canceled;
+        switch (e)
+        {
+            case InputEventScreenTouch touch:
+                id = touch.Index; pos = touch.Position; down = touch.Pressed; canceled = touch.Canceled;
+                break;
+            case InputEventMouseButton mouse when mouse.ButtonIndex == MouseButton.Left:
+                id = -1; pos = mouse.Position; down = mouse.Pressed; canceled = mouse.Canceled;
+                break;
+            case InputEventScreenDrag drag when tapId == drag.Index:
+                if (tapStart.DistanceTo(drag.Position) > 19) tapId = null;
+                return false;
+            case InputEventMouseMotion motion when tapId == -1:
+                if (tapStart.DistanceTo(motion.Position) > 19) tapId = null;
+                return false;
+            default: return false;
+        }
+        if (down)
+        {
+            var offset = (pos - size * .5f) / size;
+            if (Mathf.Abs(offset.X) > .145f || Mathf.Abs(offset.Y) > .19f) return false;
+            if (e.Device != InputEvent.DeviceIdEmulation)
+            {
+                tapId = id;
+                tapStart = pos;
+                tapTime = Time.GetTicksMsec();
+            }
+            return true;
+        }
+        if (id != tapId) return false;
+        tapId = null;
+        if (!canceled && Time.GetTicksMsec()-tapTime <= 450 && pos.DistanceTo(tapStart) <= 19) Toggle();
+        return true;
     }
 
     public void Toggle()
     {
         if (!overlay.Visible) return;
         beam.Visible = !beam.Visible;
-        if (toggle != null)
-        {
-            toggle.Text = ButtonText;
-            toggle.Style = beam.Visible ? BtnStyle.Yellow : BtnStyle.Dark;
-        }
         Type841_x.Audio?.Method561_A("pry_click", -8f, beam.Visible ? 1.17f : .85f);
     }
 
@@ -125,15 +153,10 @@ internal sealed class SosyBlackout
             overlay.Visible = beam.Visible = false;
             elapsed = 0;
             seconds = -1;
-            if (toggle != null)
-            {
-                toggle.Text = ButtonText;
-                toggle.Style = BtnStyle.Dark;
-            }
+            tapId = null;
             return;
         }
         overlay.Visible = true;
-        if (toggle != null) toggle.Visible = !Type1422_Q.AnyOpen && Type841_x.Root?.Transitioning != true;
         if (elapsed < 1.2f || seconds < 0) material.SetShaderParameter("age", elapsed);
         float tapeTime = Type841_x.Root?.OutageSeconds ?? elapsed;
         led.Visible = elapsed % 1f < .68f;

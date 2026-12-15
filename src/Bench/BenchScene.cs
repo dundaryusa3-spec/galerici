@@ -2235,7 +2235,7 @@ public class BenchScene : Node3D
         var button=new Button {Theme=Type1419_p.Theme,Text="Desk lamp: On",Position=new Vector2(530,15),Size=new Vector2(240,48),FocusMode=Control.FocusModeEnum.None};
         button.AddThemeFontSizeOverride("font_size",24);
         button.PivotOffsetRatio = new Vector2(.5f, 0);
-        button.Scale = Vector2.One * .75f;
+        button.Scale = Vector2.One * Type1419_p.GameplayButtonScale;
         lampSwitch = button;
         layer.AddChild(button);
         blackoutView = new SosyBlackout(this, Camera, bench: true);
@@ -2460,6 +2460,14 @@ public class BenchScene : Node3D
 		{
 			return;
 		}
+        // While the bench is dark a center tap finds the light. Once lit,
+        // central touches belong to the repair and the lamp switch stays available.
+        if (Type841_x.Sim?.OutageNow == true && blackoutView != null && !blackoutView.Lit &&
+            blackoutView.CenterTap(P_0, GetViewport().GetVisibleRect().Size))
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
 		if (P_0 is InputEventKey { Pressed: not false, Echo: false, Keycode: var keycode } inputEventKey)
 		{
 			int num;

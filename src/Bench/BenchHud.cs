@@ -1779,7 +1779,7 @@ public class BenchHud : Control
 		Vector2 combinedMinimumSize = P_1.GetCombinedMinimumSize();
 		if (!(y < 2f) && !(combinedMinimumSize.Y < 2f))
 		{
-			float num = Mathf.Clamp(y / combinedMinimumSize.Y, 0.6f, 1f) * .75f;
+			float num = Mathf.Clamp(y / combinedMinimumSize.Y, 0.6f, 1f) * Type1419_p.GameplayScale;
 			Vector2 vector = new Vector2(combinedMinimumSize.X, y / num);
 			Vector2 vector2 = new Vector2(P_2 ? ((0f - combinedMinimumSize.X) * num) : 0f, 0f);
 			if (!P_1.Size.IsEqualApprox(vector))

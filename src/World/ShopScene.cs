@@ -4461,6 +4461,11 @@ public partial class ShopScene : Node3D
     {
         if (walkInitialized && !IsLoft && (TryBreaker(P_0) || TryBackDoor(P_0))) return;
         if(TryCounterTools(P_0) || TryRegister(P_0) || TryComputer(P_0))return;
+        if (WalkAllowed && Game.OutageNow && blackoutView?.CenterTap(P_0, GetViewport().GetVisibleRect().Size) == true)
+        {
+            GetViewport().SetInputAsHandled();
+            return;
+        }
         if(WalkAllowed && AtCounter)
         {
             Vector2? click=P_0 is InputEventMouseButton b && b.Pressed && b.ButtonIndex==MouseButton.Left ? b.Position : P_0 is InputEventScreenTouch touch && touch.Pressed ? touch.Position : null;

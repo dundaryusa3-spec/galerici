@@ -30,12 +30,12 @@ public partial class GameRoot
         var shop = Type841_x.Shop;
         if (lostSignal != null)
         {
-            if (attackTime < 4.05f)
+            if (attackTime < 5.39f)
             {
                 attackTime += Mathf.Min(.1f, dt);
                 shop.PlayIntrusion(attackTime, dt);
-                curtain.Color = new Color(.015f, .018f, .025f, Mathf.SmoothStep(3.74f, 4.04f, attackTime));
-                if (attackTime >= 4.05f) ShowRetry();
+                curtain.Color = new Color(.015f, .018f, .025f, Mathf.SmoothStep(4.96f, 5.38f, attackTime));
+                if (attackTime >= 5.39f) ShowRetry();
             }
             return true;
         }
