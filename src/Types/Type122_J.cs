@@ -210,23 +210,10 @@ public class Type122_J : Control
 
 	private void Method1093_A()
 	{
-		int num;
-		if (field1361_a)
-		{
-			Type1218_G sim = Type841_x.Sim;
-			if (sim == null || sim.BuyHints)
-			{
-				num = 1;
-				goto IL_0020;
-			}
-		}
-		num = 0;
-		goto IL_0020;
-		IL_0020:
 		Color color;
 		Type127_C type127_C = default(Type127_C);
 		Color color2;
-		(color, type127_C.field1396_A, color2) = Type1419_p.Method14063_A((BtnStyle)num);
+		(color, type127_C.field1396_A, color2) = Type1419_p.Method14063_A(BtnStyle.Cream);
 		field1359_A.AddThemeStyleboxOverride("normal", Method1112_A(color, 0, ref type127_C));
 		field1359_A.AddThemeStyleboxOverride("hover", Method1112_A(color.Lightened(0.12f), 0, ref type127_C));
 		field1359_A.AddThemeStyleboxOverride("pressed", Method1112_A(color.Darkened(0.08f), 1, ref type127_C));
@@ -291,7 +278,7 @@ public class Type122_J : Control
 
 	public override void _Process(double P_0)
 	{
-		if (field1361_a)
+		if (field1361_a && field1359_A?.Visible != true)
 		{
 			field1363_A += (float)P_0 * 5f;
 			QueueRedraw();
@@ -314,7 +301,7 @@ public class Type122_J : Control
 		Color color = ((field1360_A && num > 0) ? Type1419_p.field13956_k : Type1419_p.field13936_a);
 		Color value = Type1419_p.field13938_b;
 		int num2 = 2;
-		if (field1361_a)
+		if (field1361_a && num > 0)
 		{
 			float num3 = 0.5f + 0.5f * Mathf.Sin(field1363_A);
 			value = Type1419_p.field13944_e.Lerp(Type1419_p.field13943_E, num3);

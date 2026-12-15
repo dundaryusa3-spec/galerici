@@ -340,6 +340,11 @@ public class CharacterRig : Node3D
 
 	private Vector3 field423_c;
 
+	internal Vector3 CardGrip => field422_b.ToGlobal(field423_c);
+	internal Vector3 CardTarget;
+	internal float CardReach;
+	internal Vector3? LookTarget => field413_E ? field414_C : null;
+
 	private const float field424_L = 0.105f;
 
 	private const float field425_l = 0.043f;
@@ -888,6 +893,9 @@ public class CharacterRig : Node3D
 			field401_A.field628_A[num9] = Type46_E.Method411_A(field401_A.field628_A[num9], Quaternion.Identity, num8 * 0.7f) * Type46_E.Method417_A(field416_k * 0.4f * num8, field415_K * 0.45f * num8, 0f);
 			field401_A.field628_A[num10] = Type46_E.Method411_A(field401_A.field628_A[num10], Quaternion.Identity, num8 * 0.7f) * Type46_E.Method417_A(field416_k * 0.6f * num8, field415_K * 0.55f * num8, 0f);
 		}
+		// Apply the payment reach to the right arm after the ordinary pose blends.
+		if (CardReach > 0f)
+			field401_A.Method426_A(in field368_A, -1, CardTarget, new Vector3(-0.85f, -0.63f, -0.32f), CardReach);
 		field401_A.Method409_a();
 		field401_A.Method422_B(in field368_A, out var vector4, out var quaternion2);
 		HeadCenter = vector4 + quaternion2 * new Vector3(0f, 0.13f * field368_A.field609_A, 0.012f * field368_A.field609_A);

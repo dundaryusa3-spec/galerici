@@ -2221,6 +2221,7 @@ public class BenchScene : Node3D
 
     private OmniLight3D sosyDeskLight;
     private bool sosyLampOn=true;
+    private Button lampSwitch;
     private float sosyKeyEnergy;
     private void BuildLampSwitch(OmniLight3D lamp)
     {
@@ -2229,6 +2230,7 @@ public class BenchScene : Node3D
         var layer=new CanvasLayer {Layer=8};AddChild(layer);
         var button=new Button {Theme=Type1419_p.Theme,Text="Desk lamp: On",Position=new Vector2(530,15),Size=new Vector2(240,48),FocusMode=Control.FocusModeEnum.None};
         button.AddThemeFontSizeOverride("font_size",24);
+        lampSwitch = button;
         layer.AddChild(button);
         button.Pressed += () => {sosyLampOn=!sosyLampOn;button.Text=sosyLampOn?"Desk lamp: On":"Desk lamp: Off";};
     }
@@ -2237,8 +2239,15 @@ public class BenchScene : Node3D
         if(sosyDeskLight==null || Camera?.Environment==null) return;
         float minute=Type841_x.State?.Minute ?? 720;
         float daylight=Mathf.Clamp(Mathf.Sin((minute-360)/720f*Mathf.Pi),0,1);
-        sosyDeskLight.LightEnergy=sosyLampOn?Mathf.Max(Type165_l.field1507_C,1.2f):0;
-        field1550_A.LightEnergy=sosyKeyEnergy*(sosyLampOn?1f:Mathf.Lerp(0.10f,0.65f,daylight));
+        bool noPower = Type841_x.Sim?.OutageNow == true;
+        if (lampSwitch.Disabled != noPower)
+        {
+            lampSwitch.Disabled = noPower;
+            lampSwitch.Text = noPower ? "Desk lamp: No power" : (sosyLampOn ? "Desk lamp: On" : "Desk lamp: Off");
+        }
+        bool lit = sosyLampOn && !noPower;
+        sosyDeskLight.LightEnergy=lit?Mathf.Max(Type165_l.field1507_C,1.2f):0;
+        field1550_A.LightEnergy=sosyKeyEnergy*(lit?1f:Mathf.Lerp(0.10f,0.65f,daylight));
         Camera.Environment.AmbientLightEnergy=Type165_l.field1506_b*Mathf.Lerp(0.22f,1f,daylight);
     }
 

@@ -438,6 +438,10 @@ public class HandoverDialog : Type2110_U
 	private void Method15688_A(Type863_A P_0, Type1284_m P_1)
 	{
 		bool field12755_a = field15239_A.field12755_a;
+		// The simulation has already posted the advance and only settles the difference at pickup.
+		long advance = P_0.AdvancePaid;
+		long settlement = P_1.field12774_A;
+		long totalPaid = advance + settlement;
 		if (P_1.field12776_A >= 4f)
 		{
 			field15241_A.Portrait.Method17259_c();
@@ -464,6 +468,15 @@ public class HandoverDialog : Type2110_U
 		if (text != null)
 		{
 			vBoxContainer.AddChild(Type1419_p.Method14071_A(text, 22, (P_1.field12782_c || P_1.field12781_C) ? Type1419_p.field13948_g : (P_1.field12780_b ? Type1419_p.field13946_f : Type1419_p.field13940_c), true, HorizontalAlignment.Center), forceReadableName: false, InternalMode.Disabled);
+		}
+		if (advance > 0 && settlement != 0)
+		{
+			string prepaid = Type1077_y.Method10139_A(advance);
+			string detail = settlement < 0
+				? (Type870_c.English ? "Final cost " : "Biaya akhir ") + Type1077_y.Method10139_A(totalPaid)
+				: (Type870_c.English ? "At pickup " : "Saat diambil ") + Type1077_y.Method10139_A(settlement);
+			string breakdown = (Type870_c.English ? "Prepaid " : "Dibayar di awal ") + prepaid + " · " + detail;
+			vBoxContainer.AddChild(Type1419_p.Method14071_A(breakdown, 22, Type1419_p.field13940_c, true, HorizontalAlignment.Center));
 		}
 		if (P_1.field12786_a != null)
 		{
@@ -512,12 +525,22 @@ public class HandoverDialog : Type2110_U
 		bool flag = (byte)num2 != 0;
 		int num3 = (flag ? 30 : 36);
 		string text2 = ((P_1.field12774_A < 0) ? Type870_c.Method6855_b("Kembalian") : ((!P_0.IsPc) ? (field12755_a ? Type870_c.Method6855_b("Tidak dibayar") : (P_1.field12783_D ? Type870_c.Method6855_b("Gratis (garansi)") : (P_1.field12781_C ? Type870_c.Method6855_b("Dibayar separuh") : Type870_c.Method6855_b("Dibayar")))) : (P_0.Pc.Own ? Type870_c.Method6855_b("Terjual") : Type870_c.Method6855_b("Pelunasan"))));
-		if (P_1.field12784_d && P_1.field12774_A > 0)
+		if (advance > 0)
+		{
+			text2 = settlement switch
+			{
+				< 0 => Type870_c.English ? "Refund" : "Pengembalian",
+				0 => Type870_c.English ? "Paid in advance" : "Dibayar di awal",
+				_ => Type870_c.English ? "Total paid" : "Total dibayar"
+			};
+		}
+		if (P_1.field12784_d && settlement > 0)
 		{
 			text2 += " · QRIS";
 		}
 		Label field15275_a;
-		Control control = Method15690_A(text2, Type1077_y.Method10139_A(0L), (field12755_a || P_1.field12781_C) ? Type1419_p.field13948_g : Type1419_p.field13939_C, Type1472_V.Kind.Coin, out field15275_a, flag ? 225 : 250, null, num3);
+		long initialAmount = settlement < 0 ? -settlement : advance;
+		Control control = Method15690_A(text2, Type1077_y.Method10139_A(initialAmount), (field12755_a || P_1.field12781_C) ? Type1419_p.field13948_g : Type1419_p.field13939_C, Type1472_V.Kind.Coin, out field15275_a, flag ? 225 : 250, null, num3);
 		control.Name = "PaidTile";
 		hBoxContainer.AddChild(control, forceReadableName: false, InternalMode.Disabled);
 		Control control2 = null;
@@ -555,17 +578,13 @@ public class HandoverDialog : Type2110_U
 		float num5 = num4 + 0.3f;
 		Method15689_A(control, num5, delegate
 		{
-			if (P_1.field12774_A > 0)
+			if (settlement > 0)
 			{
 				Type841_x.Audio?.Method561_A("coins", -6f);
-				Type2049_R.Method17858_A(field15275_a, 0.0, P_1.field12774_A, 0.75f, Type1077_y.Method10139_A);
-			}
-			else
-			{
-				field15275_a.Text = Type1077_y.Method10139_A(Math.Abs(P_1.field12774_A));
+				Type2049_R.Method17858_A(field15275_a, advance, totalPaid, 0.75f, Type1077_y.Method10139_A);
 			}
 		});
-		num5 += ((P_1.field12774_A > 0) ? 0.85f : 0.35f);
+		num5 += ((settlement > 0) ? 0.85f : 0.35f);
 		if (control2 != null)
 		{
 			Label field15278_A = label4;

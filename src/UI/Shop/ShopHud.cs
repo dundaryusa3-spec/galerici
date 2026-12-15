@@ -667,14 +667,15 @@ public class ShopHud : Control
 		}
 	}
 
+	private static bool ShowGuides => Type841_x.Settings?.ShowTutorial == true;
+
 	public bool PrepGuideShown
 	{
 		get
 		{
 			if (Interactive && Type841_x.Sim.Preparing && field17000_D >= 1.0 && Type841_x.State != null && !Type841_x.State.Method6804_B("prep_opened"))
 			{
-				Type1039_U settings = Type841_x.Settings;
-				if (settings == null || settings.ShowTutorial)
+				if (ShowGuides)
 				{
 					return !Type775_U.TourRunning;
 				}
@@ -775,8 +776,7 @@ public class ShopHud : Control
 				Type1218_G sim = Type841_x.Sim;
 				if (sim != null && sim.LoftReady && Type841_x.State != null)
 				{
-					Type1039_U settings = Type841_x.Settings;
-					if ((settings != null && !settings.ShowTutorial) || Type775_U.TourRunning || PrepGuideShown || sim.Preparing)
+					if (!ShowGuides || Type775_U.TourRunning || PrepGuideShown || sim.Preparing)
 					{
 						return false;
 					}
@@ -819,7 +819,7 @@ public class ShopHud : Control
 	{
 		get
 		{
-			if (Interactive && !Type775_U.TourRunning && field17000_D >= 1.0)
+			if (ShowGuides && Interactive && !Type775_U.TourRunning && field17000_D >= 1.0)
 			{
 				if (!Type1966_p.OpenPending && !Type1963_P.OpenPending && !Type1678_c.OpenPending && !Type2161_B.OpenPending)
 				{
@@ -858,7 +858,7 @@ public class ShopHud : Control
 	{
 		get
 		{
-			bool flag = Interactive && !Type775_U.TourRunning && field17000_D >= 1.0;
+			bool flag = ShowGuides && Interactive && !Type775_U.TourRunning && field17000_D >= 1.0;
 			if (flag)
 			{
 				bool flag2 = Type1678_c.UpgradePending || Type2161_B.UpgradePending;
@@ -1182,7 +1182,7 @@ public class ShopHud : Control
 			Method17673_B(sim);
 			Method17637_a(sim);
 			bool flag = sim.DayActive && sim.Preparing;
-			field16976_A.Sign.Nudge = flag;
+			field16976_A.Sign.Nudge = flag && ShowGuides;
 			field16977_A.SelfModulate = new Color(1f, 1f, 1f, flag ? 0.45f : 1f);
 			Method17632_C();
 			if (field16987_A != null)
@@ -1367,7 +1367,7 @@ public class ShopHud : Control
 				num++;
 			}
 		}
-		if (P_0.BuyHints)
+		if (ShowGuides && P_0.BuyHints)
 		{
 			foreach (Type1218_G.Type1219_A item in P_0.Method12104_aN())
 			{
@@ -1599,6 +1599,12 @@ public class ShopHud : Control
 				obj = Type870_c.Method6859_A("[K] {0}, anak {1}, ikut mengantre: ia cuma mau bertanya.", counterVisit.Name, "Pak Budi");
 			}
 			goto IL_02bd;
+		}
+		// Keep live customer updates above, but never suggest purchases or next steps with guides off.
+		if (!ShowGuides)
+		{
+			field16984_A.Method16057_A("");
+			return;
 		}
 		if (P_0.Preparing)
 		{
@@ -1913,6 +1919,10 @@ public class ShopHud : Control
 		switch (P_0)
 		{
 		case "counter":
+			Type841_x.Audio?.Method561_A("ui_click", -4f);
+			// First-person play uses the actual camera, not the hidden shopkeeper's path.
+			Method17646_B("counter");
+			break;
 		case "bench":
 			Type841_x.Audio?.Method561_A("ui_click", -4f);
 			if (Type841_x.Root.Upstairs)
@@ -1995,6 +2005,50 @@ public class ShopHud : Control
 		}
 	}
 
+	private void OpenCounterVisit(Type1279_k visit)
+	{
+		if (!IsInstanceValid(this) || IsQueuedForDeletion() || !Interactive || Type841_x.Sim.CounterVisit != visit)
+		{
+			return;
+		}
+		switch (visit.Purpose)
+		{
+		case VisitPurpose.Courier:
+			new ParcelDialog(visit).Method14110_B();
+			break;
+		case VisitPurpose.DataBuyer:
+			Method17708_b(visit);
+			break;
+		case VisitPurpose.Child:
+			new Type1840_F(visit).Method14110_B();
+			break;
+		case VisitPurpose.Scammer:
+			new Type2193_h(visit).Method14110_B();
+			break;
+		case VisitPurpose.DropOff:
+			var ticket = visit.Ticket;
+			if (ticket == null) return;
+			if (ticket.PaymentRequired)
+			{
+				// An accepted job keeps its original price until the register settles it.
+				if (ticket.AdvancePaid != 0 || ticket.State != TicketState.Queued) return;
+				if (Type841_x.Shop?.AtRegister == true)
+					new SosyPaymentDialog(ticket).Method14110_B();
+				else
+					Type814_X.Method6302_A("Walk to the cash register to collect payment.", ToastKind.Info);
+			}
+			else if (ticket.IsWarranty)
+				new ClaimDialog(visit).Method14110_B();
+			else if (ticket.State == TicketState.Offered)
+				new ReceptionDialog(visit).Method14110_B();
+			break;
+		case VisitPurpose.Pickup:
+			if (!Method17707_B(visit))
+				new HandoverDialog(visit).Method14110_B();
+			break;
+		}
+	}
+
 	private void Method17646_B(string P_0)
 	{
 		if (Type1422_Q.AnyOpen || Type841_x.Sim == null || !Type841_x.Sim.DayActive || !IsVisibleInTree() || IsQueuedForDeletion())
@@ -2011,43 +2065,13 @@ public class ShopHud : Control
 				Type814_X.Method6302_A(Type870_c.Method6855_b("Belum ada pelanggan di konter."));
 				break;
 			}
-			if (counterVisit.Purpose == VisitPurpose.Courier)
+			ShopScene shop = Type841_x.Shop;
+			if (Type841_x.Root?.Upstairs != false || !IsInstanceValid(shop) || !shop.AtCounter)
 			{
-				new ParcelDialog(counterVisit).Method14110_B();
+				Type814_X.Method6302_A("Walk to the counter to serve the customer.", ToastKind.Info);
 				break;
 			}
-			if (counterVisit.Purpose == VisitPurpose.DataBuyer)
-			{
-				Method17708_b(counterVisit);
-				break;
-			}
-			if (counterVisit.Purpose == VisitPurpose.Child)
-			{
-				new Type1840_F(counterVisit).Method14110_B();
-				break;
-			}
-			if (counterVisit.Purpose == VisitPurpose.Scammer)
-			{
-				new Type2193_h(counterVisit).Method14110_B();
-				break;
-			}
-			if (counterVisit.Purpose == VisitPurpose.DropOff)
-			{
-				Type863_A ticket = counterVisit.Ticket;
-				if (ticket != null && ticket.IsWarranty)
-				{
-					new ClaimDialog(counterVisit).Method14110_B();
-					break;
-				}
-			}
-			if (counterVisit.Purpose == VisitPurpose.DropOff)
-			{
-				new ReceptionDialog(counterVisit).Method14110_B();
-			}
-			else if (!Method17707_B(counterVisit))
-			{
-				new HandoverDialog(counterVisit).Method14110_B();
-			}
+			shop.FaceCounterCustomer(counterVisit, () => OpenCounterVisit(counterVisit));
 			break;
 		}
 		case "bench":
@@ -2438,7 +2462,7 @@ public class ShopHud : Control
 		field17025_a = true;
 		type2031_D.field17184_A.Method11926_y();
 		string field12663_a = Type870_c.Method6855_b("LANTAI ATAS");
-		type2031_D.field17185_A = new Type1276_K[3]
+		type2031_D.field17185_A = new Type1276_K[2]
 		{
 			new Type1276_K
 			{
@@ -2455,14 +2479,6 @@ public class ShopHud : Control
 				field12664_B = Type870_c.Method6855_b("Satu lantai lagi"),
 				field12666_A = Type1472_V.Kind.ArrowUp,
 				field12665_b = Type870_c.Method6855_b("Di atas toko kini ada kamar untuk Mas Raka. Isinya baru tikar, bantal, dan selimut. Ruang di sebelahnya masih kosong: itu ruang kerja untuk proyekmu sendiri.")
-			}.Method12849_A(Type870_c.Method6855_b("Lanjut")),
-			new Type1276_K
-			{
-				field12662_A = "loft_3",
-				field12663_a = field12663_a,
-				field12664_B = Type870_c.Method6855_b("Diisi pelan-pelan"),
-				field12666_A = Type1472_V.Kind.ArrowUp,
-				field12665_b = Type870_c.Method6855_b("Kasur, lemari, karpet, gorden: semuanya dibeli satu per satu. Buka menu Upgrade, tab Ekspansi, atau klik tempat tidur di kamarnya.")
 			}.Method12849_A(Type870_c.Method6855_b("Lihat kamarnya"))
 		};
 		type2031_D.Method17751_A(0);
@@ -2814,7 +2830,7 @@ public class ShopHud : Control
 
 	public static string Method17696_D(Type1218_G P_0)
 	{
-		return Type870_c.Method6859_A("Listrik padam: Lapak POS mati sampai {0}. Kurir kilat di meja kerja tetap bisa.", Type1077_y.Method10143_A(P_0.State.Conflict.OutageUntil));
+		return "No power.";
 	}
 
 	private void Method17700_N()

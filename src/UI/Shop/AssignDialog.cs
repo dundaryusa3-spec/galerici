@@ -185,7 +185,7 @@ public class AssignDialog : Type2110_U
 		}
 		if (sim.OutageNow && !flag4)
 		{
-			P_0.AddChild(Method15492_A(Type1472_V.Kind.Bolt, Type870_c.Method6859_A("Listrik padam sampai {0}: teknisi baru bisa bekerja sesudahnya.", Type1077_y.Method10143_A(Type841_x.State.Conflict.OutageUntil)), Type1419_p.field13950_h.Darkened(0.15f)), forceReadableName: false, InternalMode.Disabled);
+			P_0.AddChild(Method15492_A(Type1472_V.Kind.Bolt, sim.BreakerTripped ? "Power cut." : Type870_c.Method6859_A("Listrik padam sampai {0}: teknisi baru bisa bekerja sesudahnya.", Type1077_y.Method10143_A(Type841_x.State.Conflict.OutageUntil)), Type1419_p.field13950_h.Darkened(0.15f)), forceReadableName: false, InternalMode.Disabled);
 		}
 		VBoxContainer vBoxContainer2 = Type1419_p.Method14078_a(10);
 		P_0.AddChild(vBoxContainer2, forceReadableName: false, InternalMode.Disabled);

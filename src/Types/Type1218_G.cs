@@ -15,7 +15,7 @@ using ServisJaya;
 
 namespace Recovered_C;
 
-public class Type1218_G
+public partial class Type1218_G
 {
 	public readonly struct Type1219_A : IEquatable<Type1219_A>
 	{
@@ -1045,6 +1045,10 @@ public class Type1218_G
 	{
 		get
 		{
+			if (BreakerTripped)
+			{
+				return true;
+			}
 			if (TodayEvent == "mati_lampu" && !Prop2120_C.Genset && State.Minute >= Prop2120_C.OutageFrom)
 			{
 				return State.Minute < Prop2120_C.OutageUntil;
@@ -2195,7 +2199,7 @@ public class Type1218_G
 	{
 		get
 		{
-			if (State.Method6804_B("lapakpos_news_arrow"))
+			if (BuyHints && State.Method6804_B("lapakpos_news_arrow"))
 			{
 				return !State.Method6804_B("lapakpos_news_opened");
 			}
@@ -2875,7 +2879,9 @@ public class Type1218_G
 
 	public long PowerToday => Method12361_A(15000L, Diff.CostMul, 1000L);
 
-	public bool BuyHints => Diff.BuyHints;
+	public bool BuyHints => false;
+
+	internal const string EquipmentUnavailable = "Equipment unavailable.";
 
 	public bool LateKeyCounts => Diff.LateKeyCounts;
 
@@ -2889,7 +2895,7 @@ public class Type1218_G
 	{
 		get
 		{
-			if (!OutageNow)
+			if (BreakerTripped || !OutageNow)
 			{
 				return State.Minute;
 			}
@@ -4905,7 +4911,7 @@ public class Type1218_G
 			type1276_K.field12666_A = Type1472_V.Kind.Bolt;
 			type1276_K.field12667_A = true;
 			type1276_K.field12664_B = Type870_c.Method6855_b("Pemadaman Bergilir");
-			type1276_K.field12665_b = Type870_c.Method6859_A("Pengumuman PLN ditempel di tiang listrik: aliran padam jam [b]{0} sampai {1}[/b].\n\nTanpa listrik, solder dan heat gun tidak bisa dipakai, teknisi berhenti bekerja, dan pelanggan yang menunggu cepat gerah. Komputer konter ikut mati: selama padam Lapak POS tidak bisa dibuka, jadi pesan part sebelum jam itu.", Type1077_y.Method10143_A(Prop2120_C.OutageFrom), Type1077_y.Method10143_A(Prop2120_C.OutageUntil));
+			type1276_K.field12665_b = $"Scheduled power cut from [b]{Type1077_y.Method10143_A(Prop2120_C.OutageFrom)} to {Type1077_y.Method10143_A(Prop2120_C.OutageUntil)}[/b].\n\nThe counter computer, soldering iron and heat gun will be offline. Technicians will stop working and waiting customers will lose patience faster.";
 			type1276_K.Method12850_A(Type870_c.Method6859_A("Sewa genset ({0})", Type1077_y.Method10139_A(75000L)), Type870_c.Method6855_b("Toko berjalan seperti biasa."), ChoiceTone.Pay, delegate
 			{
 				Prop2120_C.Genset = true;
@@ -4918,7 +4924,7 @@ public class Type1218_G
 			type1276_K.field12666_A = Type1472_V.Kind.Cart;
 			type1276_K.field12667_A = true;
 			type1276_K.field12664_B = Type870_c.Method6855_b("Harga Part Mau Naik");
-			type1276_K.field12665_b = Type870_c.Method6859_A("Kabar dari grosir: kiriman tersendat, dan mulai [b]besok[/b] harga semua part naik {0}% selama dua hari.\n\nKalau mau menyetok, hari ini kesempatannya.", Mathf.RoundToInt(39.999996f));
+			type1276_K.field12665_b = "Delivery delays will raise parts prices by 40% for two days starting tomorrow.";
 			type1276_K.Method12849_A(Type870_c.Method6855_b("Mengerti"), () => Method12493_a(0, null));
 			break;
 		case "preman":
@@ -5307,7 +5313,7 @@ public class Type1218_G
 		}
 		if (type1280_L.field12739_A != null)
 		{
-			Type814_X.Method6302_A(Type870_c.Method6859_A("{0} menolak servis {1}: toko belum punya {2}.", "Pak Budi", Type870_c.Method6855_b(ticket.Device.Short), Method12180_A(type1280_L.field12739_A)));
+			Type814_X.Method6302_A($"Pak Budi declined the {Type870_c.Method6855_b(ticket.Device.Short)} repair. {EquipmentUnavailable}");
 			Method12225_P(P_0);
 			return;
 		}
@@ -6437,7 +6443,7 @@ public class Type1218_G
 				field12663_a = Type870_c.Method6855_b("ADA YANG BARU"),
 				field12664_B = Type870_c.Method6855_b("Harga barang restorasi berubah"),
 				field12666_A = Type1472_V.Kind.Star,
-				field12665_b = Type870_c.Method6859_A("Mulai sekarang [b]pak loak membayar separuh[/b] nilai barang restorasi. Barang yang [b]sudah ada di rak pajangmu[/b] tetap ia bayar penuh.\n\nNilai penuh dibayar para kolektor [b]{0}[/b]. Keanggotaannya ({1}) ada di menu Upgrade, tab [b]Ekspansi[/b]: sejak itu kolektor mampir tiap beberapa hari dan naik melihat rak pajangmu.", "Klub Antika", Type1077_y.Method10139_A(Method12362_c(type1095_e)))
+				field12665_b = "The junk dealer now pays half price for restored items. Items already on display still sell at full price."
 			}.Method12849_A(Type870_c.Method6855_b("Mengerti"), delegate
 			{
 				State.Method6805_A("klub_news");
@@ -6919,7 +6925,7 @@ public class Type1218_G
 	private void Method11941_aB()
 	{
 		Type1095_e type1095_e = Type1082_a.Method10208_c("lantai2");
-		if (NewsOn && type1095_e != null && !State.Method6804_B("loft_news") && !State.Method6803_a("lantai2") && State.Level >= type1095_e.UnlockLevel && !InKios)
+		if (BuyHints && NewsOn && type1095_e != null && !State.Method6804_B("loft_news") && !State.Method6803_a("lantai2") && State.Level >= type1095_e.UnlockLevel && !InKios)
 		{
 			Method11699_A(new Type1276_K
 			{
@@ -7108,7 +7114,7 @@ public class Type1218_G
 		P_1 = null;
 		if (!HasProjectDesk)
 		{
-			P_1 = Type870_c.Method6855_b("Butuh Meja Proyek");
+			P_1 = EquipmentUnavailable;
 			return false;
 		}
 		if (!OldPartsByCourier)
@@ -7178,7 +7184,7 @@ public class Type1218_G
 		P_1 = null;
 		if (!HasProjectDesk)
 		{
-			P_1 = Type870_c.Method6855_b("Butuh Meja Proyek");
+			P_1 = EquipmentUnavailable;
 			return false;
 		}
 		if (P_0 == null || !Junk.Contains(P_0))
@@ -7194,7 +7200,7 @@ public class Type1218_G
 		string text = Method11962_A(Type1161_t.Method11169_A(P_0.DefId));
 		if (text != null)
 		{
-			P_1 = ((text == "gulung") ? Type870_c.Method6855_b("Butuh alat gulung dinamo") : Type870_c.Method6855_b("Butuh osiloskop"));
+			P_1 = EquipmentUnavailable;
 			return false;
 		}
 		return true;
@@ -7407,7 +7413,7 @@ public class Type1218_G
 	private void Method11990_ae()
 	{
 		Type1095_e type1095_e = Type1082_a.Method10208_c("k_mejaproyek");
-		if (NewsOn && type1095_e != null && !State.Method6804_B("resto_news") && LoftReady && !State.Method6803_a("k_mejaproyek"))
+		if (BuyHints && NewsOn && type1095_e != null && !State.Method6804_B("resto_news") && LoftReady && !State.Method6803_a("k_mejaproyek"))
 		{
 			Method11699_A(new Type1276_K
 			{
@@ -7480,7 +7486,7 @@ public class Type1218_G
 		P_0 = null;
 		if (!HasProjectDesk)
 		{
-			P_0 = Type870_c.Method6855_b("Butuh Meja Proyek");
+			P_0 = EquipmentUnavailable;
 			return false;
 		}
 		if (Project == null)
@@ -7511,12 +7517,12 @@ public class Type1218_G
 		Type1093_E type1093_E = Method12178_n(type863_A);
 		if (type1093_E != null)
 		{
-			P_0 = Type870_c.Method6859_A("Butuh {0}: toko belum punya. Beli di menu Upgrade, tab Alat.", Method12180_A(type1093_E));
+			P_0 = EquipmentUnavailable;
 			return false;
 		}
 		if (OutageNow && Method11753_d(type863_A))
 		{
-			P_0 = Type870_c.Method6859_A("Listrik padam sampai {0}: solder dan heat gun tidak bisa dipakai.", Type1077_y.Method10143_A(State.Conflict.OutageUntil));
+			P_0 = PowerUnavailable;
 			return false;
 		}
 		return true;
@@ -8265,12 +8271,12 @@ public class Type1218_G
 		}
 		if (InKios)
 		{
-			P_0 = Type870_c.Method6855_b("Butuh ruko sebelah: merakit PC perlu meja bengkel.");
+			P_0 = "PC assembly unavailable.";
 			return false;
 		}
 		if (!Method12177_ad("rakit"))
 		{
-			P_0 = Type870_c.Method6855_b("Butuh Set Rakit PC (menu Upgrade, tab Alat).");
+			P_0 = EquipmentUnavailable;
 			return false;
 		}
 		return true;
@@ -8405,7 +8411,7 @@ public class Type1218_G
 		switch (Method12056_F(P_0))
 		{
 		case PcStage.Design:
-			P_1 = Type870_c.Method6855_b("Rakitan belum dirancang. Buka Toko Komponen dan pesan komponennya.");
+			P_1 = "PC design incomplete.";
 			return false;
 		case PcStage.Ordered:
 		{
@@ -8531,7 +8537,7 @@ public class Type1218_G
 			Method12189_b(pc.Deposit, Type870_c.Method6859_A("Uang muka {0}", Type1077_y.Method10145_A(P_0.No)));
 			Type841_x.Audio?.Method561_A("cash_register");
 		}
-		Type814_X.Method6302_A(Type870_c.Method6859_A("Pesanan PC {0} diterima. Rancang rakitannya di Toko Komponen.", Type1077_y.Method10145_A(P_0.No)));
+		Type814_X.Method6302_A($"PC order {Type1077_y.Method10145_A(P_0.No)} accepted.");
 		Type814_X.Method6328_d();
 	}
 
@@ -8585,7 +8591,7 @@ public class Type1218_G
 		}
 		if (PcS.Spare.Count > 0)
 		{
-			Type814_X.Method6302_A(Type870_c.Method6855_b("Komponen pesanan yang batal disimpan di gudang: di rakitan berikutnya pilih yang bertanda \"Ada di gudang\", tidak dibayar lagi."));
+			Type814_X.Method6302_A("Components from the cancelled order are now in storage.");
 		}
 		Type814_X.Method6328_d();
 	}
@@ -9082,7 +9088,7 @@ public class Type1218_G
 
 	public void Method12093_ak()
 	{
-		if (State.Method6804_B("lapakpos_news_arrow"))
+		if (BuyHints && State.Method6804_B("lapakpos_news_arrow"))
 		{
 			State.Method6805_A("lapakpos_news_opened");
 		}
@@ -9090,7 +9096,7 @@ public class Type1218_G
 
 	private void Method12094_aL()
 	{
-		if (NewsOn && !State.Method6804_B("lapakpos_news"))
+		if (BuyHints && NewsOn && !State.Method6804_B("lapakpos_news"))
 		{
 			Method11699_A(Method12095_al());
 		}
@@ -9367,7 +9373,8 @@ public class Type1218_G
 
 	public int Method12122_aC(string P_0)
 	{
-		if (!BuyHints || string.IsNullOrEmpty(P_0))
+		// Keep the original difficulty rule for reserving stock when processing returns.
+		if (!Diff.BuyHints || string.IsNullOrEmpty(P_0))
 		{
 			return 0;
 		}
@@ -9711,6 +9718,7 @@ public class Type1218_G
 		}
 		if (Mathf.FloorToInt(minute) != Mathf.FloorToInt(State.Minute))
 		{
+			CheckBreaker();
 			Type814_X.Method6289_A(State.Minute);
 		}
 		if (!field12298_D && State.Minute >= 1020f)
@@ -9747,6 +9755,7 @@ public class Type1218_G
 		if (P_0)
 		{
 			State.Day++;
+			ClearDailyBreaker();
 		}
 		if (P_0)
 		{
@@ -10735,6 +10744,11 @@ public class Type1218_G
 		}
 		ticket.DueDay = num2;
 		ticket.DueMinute = num3;
+		if (!ticket.IsPc)
+		{
+			ticket.PaymentRequired = true;
+			ticket.EnsurePaymentMethod();
+		}
 		State.Tickets.Add(ticket);
 		Method12241_aV();
 		State.Today.Accepted++;
@@ -10759,7 +10773,6 @@ public class Type1218_G
         Type814_X.Method6297_A(ticket);
         if (!ticket.IsPc)
         {
-            ticket.PaymentRequired=true;
             P_0.Phase=VisitPhase.BeingServed;
             return type1282_l;
         }
@@ -10927,7 +10940,7 @@ public class Type1218_G
 				Method12071_J(field12477_A);
 				Method12241_aV();
 				Type814_X.Method6298_a(field12477_A);
-				Type814_X.Method6302_A(field12477_A.IsPc ? Type870_c.Method6859_A("{0} membatalkan pesanan PC {1}: Set Rakit PC belum ada.", P_0.NameText, Type1077_y.Method10145_A(field12477_A.No)) : Type870_c.Method6859_A("{0} membawa pulang barangnya: alat untuk servis {1} belum ada.", P_0.NameText, Type1077_y.Method10145_A(field12477_A.No)), ToastKind.Bad);
+				Type814_X.Method6302_A($"{P_0.NameText} cancelled job {Type1077_y.Method10145_A(field12477_A.No)}. {EquipmentUnavailable}", ToastKind.Bad);
 				P_0.CarryingDevice = !field12477_A.IsPc;
 				State.Today.Lost++;
 				Method12214_A(P_0);
@@ -11177,7 +11190,7 @@ public class Type1218_G
 		Type1093_E type1093_E = Method12178_n(P_0);
 		if (type1093_E != null)
 		{
-			P_1 = Type870_c.Method6859_A("Butuh {0}: toko belum punya. Beli di menu Upgrade, tab Alat.", Method12180_A(type1093_E));
+			P_1 = EquipmentUnavailable;
 			return false;
 		}
 		if (P_0.IsPc && !Method12062_A(P_0, out P_1))
@@ -11186,7 +11199,7 @@ public class Type1218_G
 		}
 		if (OutageNow && !Type1106_j.Method10747_A(P_0) && Method11753_d(P_0))
 		{
-			P_1 = Type870_c.Method6859_A("Listrik padam sampai {0}: solder dan heat gun tidak bisa dipakai.", Type1077_y.Method10143_A(State.Conflict.OutageUntil));
+			P_1 = PowerUnavailable;
 			return false;
 		}
 		return true;
@@ -11923,6 +11936,10 @@ public class Type1218_G
 	private void Method12284_aZ()
 	{
 		Method12285_az();
+		if (BreakerTripped)
+		{
+			return;
+		}
 		if (OutageNow)
 		{
 			State.Minute = Mathf.Min(1260f, State.Conflict.OutageUntil);
@@ -13176,7 +13193,7 @@ public class Type1218_G
 		Type1093_E type1093_E = Method12178_n(P_0);
 		if (type1093_E != null)
 		{
-			P_1 = Type870_c.Method6859_A("Butuh {0}: toko belum punya.", Method12180_A(type1093_E));
+			P_1 = EquipmentUnavailable;
 			return false;
 		}
 		return true;
@@ -13629,7 +13646,7 @@ public class Type1218_G
 			Method12189_b(P_0.field13167_A.Price, Type870_c.Method6855_b("Paket data"));
 			if (Diff.TrxSaldoWarn && saldo >= 50000 && x.Saldo < 50000)
 			{
-				Type814_X.Method6302_A(Type870_c.Method6859_A("Saldo paket data tinggal {0}. Isi di Lapak POS, Stok Part.", Type1077_y.Method10139_A(x.Saldo)), ToastKind.Info, "trx_saldo");
+				Type814_X.Method6302_A($"Data balance low. {Type1077_y.Method10139_A(x.Saldo)} left.", ToastKind.Info, "trx_saldo");
 			}
 			Type814_X.Method6340_F();
 		}
@@ -13689,7 +13706,7 @@ public class Type1218_G
 		P_0 = null;
 		if (field12333_h || !HasTransaksi)
 		{
-			P_0 = Type870_c.Method6855_b("Butuh Lapak POS: Transaksi");
+			P_0 = "Transactions unavailable.";
 			return false;
 		}
 		if (State.Money < 100000)

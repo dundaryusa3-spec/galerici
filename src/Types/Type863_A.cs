@@ -16,6 +16,14 @@ public sealed class Type863_A
     public long AdvancePaid { get; set; }
     public string PaymentMethod { get; set; }
 
+    public string EnsurePaymentMethod()
+    {
+        // Older saves had no payment method until the register collected the money.
+        if (PaymentRequired && AdvancePaid == 0 && PaymentMethod is not ("Cash" or "Card"))
+            PaymentMethod = (Seed & 1) == 0 ? "Cash" : "Card";
+        return PaymentMethod;
+    }
+
 	[CompilerGenerated]
 	private int field7744_A;
 

@@ -18,7 +18,7 @@ public class SosyPaymentDialog : Type2110_U
     private bool busy;
     public SosyPaymentDialog(Type863_A job)
     {
-        ticket=job;field13976_A=680;field13974_a=false;field13975_B=false;
+        ticket=job;field13976_A=680;field13975_B=false;
     }
     private static string Money(long n)=>"Rp "+n.ToString("N0",CultureInfo.GetCultureInfo("id-ID"));
     private Label Text(string value,int size=23)
@@ -35,24 +35,28 @@ public class SosyPaymentDialog : Type2110_U
     {
         body=box;Text("PAYMENT · #"+ticket.No,32);Text("Agreed price: "+Money(ticket.Price),28);
         Text("Collect payment, then carry the device to your workbench.",20);
-        var methods=new HBoxContainer();body.AddChild(methods);
-        Button(methods,"Cash",()=>ShowCash());Button(methods,"Card",()=>ShowCard());
         paymentBody=new VBoxContainer();body.AddChild(paymentBody);
-        if((ticket.Seed&1)==0)ShowCash();else ShowCard();
+        if (ticket.EnsurePaymentMethod() == "Cash")
+        {
+            Row("Customer has cash only.");
+            ShowCash();
+        }
+        else
+        {
+            Row("Customer has a card only.");
+            ShowCard();
+        }
+        Button(body,"Close",()=>{if(!busy)Method14116_C();});
     }
     private VBoxContainer paymentBody;
-    private void Clear()
-    {
-        foreach(Node child in paymentBody.GetChildren()){paymentBody.RemoveChild(child);child.QueueFree();}
-        busy=false;change=0;digits="";
-    }
+    private bool CanCollect(string method) =>
+        !IsClosing && ticket.PaymentRequired && ticket.AdvancePaid == 0 && ticket.EnsurePaymentMethod() == method;
     private Label Row(string text,int size=24)
     {
         var l=Type1419_p.Method14071_A(text,size,Type1419_p.field13940_c,true,HorizontalAlignment.Left);paymentBody.AddChild(l);return l;
     }
     private void ShowCash()
     {
-        if(busy)return;Clear();
         long tender=((ticket.Price+49999)/50000)*50000;
         if(tender==ticket.Price)tender+=50000;
         Row("Customer hands you: "+Money(tender),26);
@@ -70,25 +74,34 @@ public class SosyPaymentDialog : Type2110_U
     }
     private void ShowCard()
     {
-        if(busy)return;Clear();Row("Enter the amount before the customer taps their card.",26);
+        Row("Enter the amount before the customer taps their card.",26);
         amount=Row("Terminal amount: Rp 0",28);
         var keys=new GridContainer {Columns=3};paymentBody.AddChild(keys);
         foreach(string digit in new[]{"1","2","3","4","5","6","7","8","9","Clear","0","00"})
         {string key=digit;Button(keys,key,()=>{if(busy)return;if(key=="Clear")digits=digits.Length>0?digits[..^1]:"";else if(digits.Length<9)digits+=key;amount.Text="Terminal amount: "+Money(long.TryParse(digits,out long n)?n:0);});}
         status=Row("Enter the agreed amount, then request the card payment.",20);
         Button(paymentBody,"Charge card",async()=>{
-            if(busy)return;
+            if(busy || !CanCollect("Card"))return;
+            if(Type841_x.Sim.OutageNow){status.Text="No power.";return;}
             if(!long.TryParse(digits,out long entered)||entered!=ticket.Price){status.Text="The amount does not match the agreed price.";return;}
-            busy=true;status.Text="Reading card… Waiting for approval…";
+            busy=true;field13974_a=false;status.Text="Reading card… Waiting for approval…";
             field13983_A.Hide();field13982_A.Hide();
-            if(Type841_x.Shop!=null)await Type841_x.Shop.PlayCardPayment(ticket);
-            if(!IsInsideTree())return;Complete("Card");
+            bool approved = Type841_x.Shop != null && await Type841_x.Shop.PlayCardPayment(ticket);
+            if(!GodotObject.IsInstanceValid(this) || !IsInsideTree() || IsClosing)return;
+            busy=false;field13974_a=true;
+            if (approved && CanCollect("Card") && entered == ticket.Price)
+            {
+                Complete("Card");
+                return;
+            }
+            field13982_A.Show();field13983_A.Show();
+            status.Text="Card payment failed. Try again or close the register.";
         });
     }
     private void Complete(string method)
     {
-        if(ticket.AdvancePaid>0)return;
-        ticket.AdvancePaid=ticket.Price;ticket.PaymentMethod=method;
+        if(!CanCollect(method))return;
+        ticket.AdvancePaid=ticket.Price;
         Type841_x.Sim.Method12189_b(ticket.AdvancePaid,"Advance payment #"+ticket.No+" · "+method);
         Type841_x.State.Today.Income+=ticket.AdvancePaid;Type841_x.State.TotalIncome+=ticket.AdvancePaid;
         Type841_x.Audio?.Method561_A("cash_register");

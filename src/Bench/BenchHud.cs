@@ -1915,12 +1915,7 @@ public class BenchHud : Control
 
 	public static string Method925_D(string P_0)
 	{
-		Type1218_G sim = Type841_x.Sim;
-		if (sim == null || sim.BuyHints)
-		{
-			return Type870_c.Method6859_A("{0} habis. Beli lewat kurir kilat di Laci Part.", Method874_A(P_0, Type1419_p.field13943_E));
-		}
-		return Type870_c.Method6859_A("{0} habis. Tunda dan belanja dulu, atau panggil kurir kilat.", Method874_A(P_0, Type1419_p.field13943_E));
+		return Type870_c.Method6855_b("Stok habis");
 	}
 
 	public void Method926_a(string P_0, bool P_1 = false)

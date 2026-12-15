@@ -310,7 +310,7 @@ public class Type1803_J : Control
 			hBoxContainer3.CustomMinimumSize = new Vector2(0f, 44f);
 			hBoxContainer3.AddChild(Type1419_p.Method14071_A(Type870_c.Method6855_b("Part"), 19, Type1419_p.field13940_c, false, HorizontalAlignment.Left), forceReadableName: false, InternalMode.Disabled);
 			hBoxContainer3.AddChild(Type1419_p.Method14080_A(2f), forceReadableName: false, InternalMode.Disabled);
-			hBoxContainer3.AddChild(Type1419_p.Method14071_A(Type870_c.Method6855_b("cari dulu kerusakannya"), 19, Type1419_p.field13941_D, false, HorizontalAlignment.Left), forceReadableName: false, InternalMode.Disabled);
+			hBoxContainer3.AddChild(Type1419_p.Method14071_A("Undiagnosed", 19, Type1419_p.field13941_D, false, HorizontalAlignment.Left), forceReadableName: false, InternalMode.Disabled);
 			P_0.AddChild(hBoxContainer3, forceReadableName: false, InternalMode.Disabled);
 			Method16143_A(P_0, type863_A, type1279_k, flag);
 			return;
@@ -327,6 +327,14 @@ public class Type1803_J : Control
 		}, forceReadableName: false, InternalMode.Disabled);
 		hBoxContainer4.AddChild(Type1419_p.Method14071_A($"{Mathf.Min(type863_A.StepIndex, steps.Length)}/{steps.Length}", 19, Type1419_p.field13939_C, true, HorizontalAlignment.Left), forceReadableName: false, InternalMode.Disabled);
 		P_0.AddChild(hBoxContainer4, forceReadableName: false, InternalMode.Disabled);
+		if (sim?.BuyHints != true)
+		{
+			bool missing = sim?.Method12234_P(type863_A).Count > 0;
+			if (missing)
+				P_0.AddChild(Type1419_p.Method14071_A("Parts unavailable.", 19, Type1419_p.field13947_G, true, HorizontalAlignment.Left));
+			Method16143_A(P_0, type863_A, type1279_k, flag, missing);
+			return;
+		}
 		Dictionary<string, int> dictionary = new Dictionary<string, int>();
 		for (int num = type863_A.StepIndex; num < steps.Length; num++)
 		{
@@ -349,7 +357,7 @@ public class Type1803_J : Control
 			hBoxContainer5.AddChild(Method16145_A(item.Key, item.Value, Type841_x.State?.Method6802_A(item.Key) ?? 0), forceReadableName: false, InternalMode.Disabled);
 		}
 		hBoxContainer5.AddChild(Type2049_R.Method17853_A(Type1419_p.Method14080_A()), forceReadableName: false, InternalMode.Disabled);
-		if (field15629_A.Count > 0 && !type863_A.ByAssistant && (sim == null || sim.BuyHints))
+		if (field15629_A.Count > 0 && !type863_A.ByAssistant)
 		{
 			long num2 = 0L;
 			foreach (Type1088_b item2 in field15629_A)
@@ -457,10 +465,9 @@ public class Type1803_J : Control
 					field14191_A = 18f,
 					SizeFlagsVertical = SizeFlags.ShrinkCenter
 				}, forceReadableName: false, InternalMode.Disabled);
-				string text = Type1218_G.Method12180_A(type1093_E);
-				hBoxContainer3.AddChild(Type1419_p.Method14071_A(Type870_c.Method6859_A("Butuh {0}", text), 19, Type1419_p.field13950_h.Darkened(0.35f), true, HorizontalAlignment.Left), forceReadableName: false, InternalMode.Disabled);
+				hBoxContainer3.AddChild(Type1419_p.Method14071_A(Type1218_G.EquipmentUnavailable, 19, Type1419_p.field13950_h.Darkened(0.35f), true, HorizontalAlignment.Left), forceReadableName: false, InternalMode.Disabled);
 				panelContainer2.AddChild(hBoxContainer3, forceReadableName: false, InternalMode.Disabled);
-				panelContainer2.TooltipText = Type870_c.Method6859_A("Toko belum punya {0}: beli di menu Upgrade, tab Alat. Sampai itu servisan ini menunggu di rak.", text);
+				panelContainer2.TooltipText = "Job on hold.";
 				hBoxContainer.AddChild(panelContainer2, forceReadableName: false, InternalMode.Disabled);
 			}
 			else if (P_1.IsPc && Type841_x.Sim != null && Type841_x.Sim.Method12056_F(P_1) == PcStage.Design)
@@ -470,7 +477,7 @@ public class Type1803_J : Control
 					new PcShopPanel(P_1).Method14110_B();
 				});
 				type1446_h.Name = "PcPlan";
-				type1446_h.TooltipText = Type870_c.Method6855_b("Buka Toko Komponen: pilih komponennya dan pesan");
+				type1446_h.TooltipText = "PC design";
 				Method16144_A(type1446_h, 18f);
 				hBoxContainer.AddChild(type1446_h, forceReadableName: false, InternalMode.Disabled);
 			}
@@ -510,7 +517,7 @@ public class Type1803_J : Control
 					field15601_A?.Invoke(P_1);
 				});
 				type1446_h2.field14069_A = "";
-				type1446_h2.TooltipText = (P_4 ? Type870_c.Method6855_b("Part belum lengkap: di meja kerja part dibeli lewat kurir kilat (lebih mahal)") : Type870_c.Method6855_b("Bawa ke meja kerja"));
+				type1446_h2.TooltipText = P_4 ? "Parts unavailable." : Type870_c.Method6855_b("Bawa ke meja kerja");
 				Method16144_A(type1446_h2, 18f);
 				hBoxContainer.AddChild(type1446_h2, forceReadableName: false, InternalMode.Disabled);
 				if (WorkButton == null)

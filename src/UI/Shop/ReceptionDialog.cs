@@ -431,10 +431,12 @@ public class ReceptionDialog : Type2110_U
 			field14191_A = 34f,
 			SizeFlagsVertical = SizeFlags.ShrinkCenter
 		}, forceReadableName: false, InternalMode.Disabled);
-		string text = Type870_c.Method6855_b(field16807_A.field12739_A.Name);
-		int num = Mathf.Max(1, field16807_A.field12741_A - (Type841_x.State?.Day ?? 0));
-		string text2 = ((field16807_A.field12742_A != null) ? Type870_c.Method6859_A("Pilih harga = pesanan diterima dan uang muka {0} masuk, tetapi PC baru bisa dirakit setelah alatnya dibeli; kalau {1} hari lagi alatnya belum ada, pesanan batal dan uang muka dikembalikan.", Type1077_y.Method10139_A(field16807_A.field12743_B), num) : Type870_c.Method6859_A("Pilih harga = barang dititip {0} hari di rak dan baru bisa dikerjakan setelah alatnya dibeli; kalau saat diambil alatnya belum ada, barang dibawa pulang dan pelanggan kecewa.", num));
-		Label label = Type1419_p.Method14073_A(Type870_c.Method6859_A("BUTUH {0}: tokomu belum punya ({1}, menu Upgrade, tab Alat).", text.ToUpperInvariant(), Type1077_y.Method10139_A(field16807_A.field12740_a)) + " " + text2 + " " + Type870_c.Method6855_b("Atau tolak: nama toko tidak turun."), 22, Type1419_p.field13939_C, true);
+		int days = Mathf.Max(1, field16807_A.field12741_A - (Type841_x.State?.Day ?? 0));
+		string deadline = days == 1 ? "tomorrow" : $"in {days} days";
+		string terms = field16807_A.field12742_A != null
+			? $"If the job is still blocked {deadline}, the order is cancelled and the {Type1077_y.Method10139_A(field16807_A.field12743_B)} deposit is refunded."
+			: $"Pickup is {deadline}. If the job is still blocked, the customer will take the device back.";
+		Label label = Type1419_p.Method14073_A($"{Type1218_G.EquipmentUnavailable} {terms} Declining does not affect your reputation.", 22, Type1419_p.field13939_C, true);
 		label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		label.CustomMinimumSize = new Vector2(400f, 0f);
 		hBoxContainer.AddChild(label, forceReadableName: false, InternalMode.Disabled);
@@ -460,7 +462,8 @@ public class ReceptionDialog : Type2110_U
 			SizeFlagsVertical = SizeFlags.ShrinkCenter
 		}, forceReadableName: false, InternalMode.Disabled);
 		int num = Mathf.Max(1, field16807_A.field12741_A - (Type841_x.State?.Day ?? 0));
-		Label label = Type1419_p.Method14073_A(Type870_c.Method6859_A("PESANAN RAKIT PC: harga di bawah adalah jasa rakit. Uang muka {0} dibayar sekarang; komponennya kamu rancang dan pesan di Toko Komponen (sampai {1} ditagihkan ke pelanggan, lebihnya ditanggung toko). PC dijanjikan {2} hari lagi.", Type1077_y.Method10139_A(field16807_A.field12743_B), Type1077_y.Method10139_A(field16807_A.field12742_A.Budget), num), 22, Type1419_p.field13939_C, true);
+		string deadline = num == 1 ? "tomorrow" : $"in {num} days";
+		Label label = Type1419_p.Method14073_A($"Assembly fee below. Deposit today {Type1077_y.Method10139_A(field16807_A.field12743_B)}. The customer covers up to {Type1077_y.Method10139_A(field16807_A.field12742_A.Budget)} in parts. The shop pays the difference. Due {deadline}.", 22, Type1419_p.field13939_C, true);
 		label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		label.CustomMinimumSize = new Vector2(400f, 0f);
 		hBoxContainer.AddChild(label, forceReadableName: false, InternalMode.Disabled);
@@ -484,8 +487,7 @@ public class ReceptionDialog : Type2110_U
 		}, forceReadableName: false, InternalMode.Disabled);
 		int num = Type841_x.Sim?.ActiveJobCount ?? 0;
 		int num2 = Type841_x.Sim?.QueueCapacity ?? 0;
-		string text = ((Type841_x.Sim != null && Type841_x.Sim.InKios && !Type841_x.Sim.LandBought) ? (" " + Type870_c.Method6855_b("Rak kios memang kecil: ruko sebelah (menu Upgrade, Ekspansi) memberi rak yang lebih besar.")) : "");
-		Label label = Type1419_p.Method14073_A(Type870_c.Method6859_A("Rak antrian servis penuh ({0}/{1}). Selesaikan dulu satu servisan selagi pelanggan ini menunggu (Nanti Dulu), atau tolak.", num, num2) + text, 24, Type1419_p.field13948_g, true);
+		Label label = Type1419_p.Method14073_A($"Queue full ({num}/{num2}). This customer can wait at the counter.", 24, Type1419_p.field13948_g, true);
 		label.SizeFlagsHorizontal = SizeFlags.ExpandFill;
 		label.CustomMinimumSize = new Vector2(400f, 0f);
 		hBoxContainer.AddChild(label, forceReadableName: false, InternalMode.Disabled);
@@ -523,7 +525,7 @@ public class ReceptionDialog : Type2110_U
 			field16810_A.Portrait.Method17257_b();
 			Type863_A field12751_A = type1282_l.field12751_A;
             if(field12751_A != null && !field12751_A.IsPc) field12751_A.PaymentRequired=true;
-			field16813_A.Text = ((field12751_A == null) ? Type870_c.Method6855_b("Servisan diterima.") : (field12751_A.Rush ? Type870_c.Method6859_A("Nota {0} dibuat. KILAT: harus selesai sebelum {1}. {2} menunggu.", Type1077_y.Method10145_A(field12751_A.No), Type1077_y.Method10143_A(field12751_A.RushMinute), field16806_A.NameText) : (field12751_A.WaitInShop ? Type870_c.Method6859_A("Nota {0} dibuat. {1} menunggu di kursi tunggu.", Type1077_y.Method10145_A(field12751_A.No), field16806_A.NameText) : ((field16807_A.field12739_A != null) ? Type870_c.Method6859_A("Nota {0} dibuat, menunggu {1}. Diambil {2}.", Type1077_y.Method10145_A(field12751_A.No), Type870_c.Method6855_b(field16807_A.field12739_A.Name).ToLowerInvariant(), Type2049_R.Method17845_B(field12751_A).ToLowerInvariant()) : (field12751_A.IsPc ? Type870_c.Method6859_A("Pesanan {0} diterima, uang muka {1} masuk. Rancang rakitannya di Toko Komponen.", Type1077_y.Method10145_A(field12751_A.No), Type1077_y.Method10139_A(field12751_A.Pc.Deposit)) : Type870_c.Method6859_A("Nota {0} dibuat. Janji selesai: {1}.", Type1077_y.Method10145_A(field12751_A.No), Type2049_R.Method17845_B(field12751_A).ToLowerInvariant()))))));
+			field16813_A.Text = ((field12751_A == null) ? Type870_c.Method6855_b("Servisan diterima.") : (field12751_A.Rush ? Type870_c.Method6859_A("Nota {0} dibuat. KILAT: harus selesai sebelum {1}. {2} menunggu.", Type1077_y.Method10145_A(field12751_A.No), Type1077_y.Method10143_A(field12751_A.RushMinute), field16806_A.NameText) : (field12751_A.WaitInShop ? Type870_c.Method6859_A("Nota {0} dibuat. {1} menunggu di kursi tunggu.", Type1077_y.Method10145_A(field12751_A.No), field16806_A.NameText) : ((field16807_A.field12739_A != null) ? $"Ticket {Type1077_y.Method10145_A(field12751_A.No)} on hold. Pickup {Type2049_R.Method17845_B(field12751_A)}." : (field12751_A.IsPc ? $"Order {Type1077_y.Method10145_A(field12751_A.No)} accepted. Deposit received {Type1077_y.Method10139_A(field12751_A.Pc.Deposit)}." : Type870_c.Method6859_A("Nota {0} dibuat. Janji selesai: {1}.", Type1077_y.Method10145_A(field12751_A.No), Type2049_R.Method17845_B(field12751_A).ToLowerInvariant()))))));
 			field16813_A.AddThemeColorOverride("font_color", Type1419_p.field13946_f);
 			Method17373_A(Type870_c.Method6855_b("DITERIMA"), Type1419_p.field13946_f, (field12751_A != null) ? Type870_c.Method6859_A("NOTA {0}", Type1077_y.Method10145_A(field12751_A.No)) : "", type1972_o);
             Type2049_R.Method17870_A(this, 2.1f, () => {
@@ -578,7 +580,9 @@ public class ReceptionDialog : Type2110_U
 			Method17372_A(null);
 			Type841_x.Sim?.Method12225_P(field16806_A);
 			field16811_A.Method18060_A(field16806_A.LastLine ?? Type870_c.Method6855_b("Yah... ya sudah, Mas."));
-			field16813_A.Text = ((field16807_A.field12739_A == null) ? Type870_c.Method6859_A("{0} ditolak dengan sopan.", field16806_A.NameText) : ((field16807_A.field12742_A != null) ? Type870_c.Method6859_A("{0} pulang: {1} belum ada. Nama toko tidak turun.", field16806_A.NameText, Type870_c.Method6855_b(field16807_A.field12739_A.Name)) : Type870_c.Method6859_A("{0} pulang membawa barangnya: {1} belum ada. Nama toko tidak turun.", field16806_A.NameText, Type870_c.Method6855_b(field16807_A.field12739_A.Name).ToLowerInvariant())));
+			field16813_A.Text = field16807_A.field12739_A == null
+				? Type870_c.Method6859_A("{0} ditolak dengan sopan.", field16806_A.NameText)
+				: $"{field16806_A.NameText} left. Your reputation is unchanged.";
 			Type2049_R.Method17870_A(this, 1.5f, base.Method14116_C);
 		}
 	}

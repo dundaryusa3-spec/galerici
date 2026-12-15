@@ -21,7 +21,7 @@ using ServisJaya;
 namespace Recovered_d;
 
 [ScriptPath("res://src/World/ShopScene.cs")]
-public class ShopScene : Node3D
+public partial class ShopScene : Node3D
 {
 	private enum Spot
 	{
@@ -2165,6 +2165,9 @@ public class ShopScene : Node3D
                 walkInitialized = true;
                 BuildWalkControls();
                 BuildSosyTheme();
+                BuildCardReader();
+                BuildBackYard();
+                BuildBreaker();
                 BuildStreet();
             }
             Camera.Position = walkPosition;
@@ -2223,8 +2226,7 @@ public class ShopScene : Node3D
         }
         var plaster=new StandardMaterial3D { AlbedoColor=new Color("d6c5a6"),Roughness=0.92f };
         Panel("WarmWall",new Vector3(3.25f,1.5f,6.35f),new Vector3(6.5f,3f,0.08f),plaster);
-        Panel("RightWall",new Vector3(6.45f,1.5f,3.2f),new Vector3(.08f,3f,6.4f),plaster);
-        Panel("BackWall",new Vector3(3.25f,1.5f,-.12f),new Vector3(6.5f,3f,.08f),plaster);
+        if (Layout.IsKios) Panel("RightWall",new Vector3(6.45f,1.5f,3.2f),new Vector3(.08f,3f,6.4f),plaster);
         Panel("Ceiling",new Vector3(3.25f,3.04f,3.2f),new Vector3(6.5f,.08f,6.5f),new StandardMaterial3D {AlbedoColor=new Color("ebe4d2"),Roughness=1});
         // Surface-mounted panels preserve the original shop layout and walkways.
         for (int i=0;i<12;i++) Panel("WallPanel"+i, new Vector3(0.35f+i*0.53f,0.52f,6.18f), new Vector3(0.50f,1.04f,0.035f),teal);
@@ -2276,6 +2278,12 @@ public class ShopScene : Node3D
     private void UpdateStreet(float dt)
     {
         if (Game == null) return;
+        if (walkInitialized && !IsLoft)
+        {
+            UpdateBackYardLight();
+            UpdateBreaker(dt);
+            UpdateReaderPower();
+        }
         streetTime += dt * (Game.Speed > 0 ? 1 : 0);
         for(int c=0;c<streetCars.Count;c++)
         {
@@ -2289,58 +2297,50 @@ public class ShopScene : Node3D
     private Vector3 walkPosition;
     private float walkYaw, walkPitch;
     private Vector2 walkPad;
+    private bool benchArrivalHandled;
     private float turnPad;
     private CanvasLayer walkLayer;
     private Control walkControls;
     public Type863_A CarriedTicket { get; set; }
     private Vector3 RegisterPoint => new Vector3(2.12f,1.25f,2.55f);
     public bool AtRegister => !walkInitialized || new Vector2(walkPosition.X-RegisterPoint.X,walkPosition.Z-RegisterPoint.Z).Length()<1.9f;
+    private bool TryCounterTools(InputEvent input)
+    {
+        if (!WalkAllowed) return false;
+        Vector2? press = input switch
+        {
+            InputEventScreenTouch { Pressed: true } t => t.Position,
+            InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } m => m.Position,
+            _ => null
+        };
+        if (!press.HasValue) return false;
+        // Surface bounds of the two objects built into both S_Counter meshes.
+        var plane = new Plane(Vector3.Up, 1.016f);
+        var hit = plane.IntersectsRay(Camera.ProjectRayOrigin(press.Value), Camera.ProjectRayNormal(press.Value));
+        if (hit == null || Camera.GlobalPosition.DistanceTo(hit.Value) > 1.95f) return false;
+        var point = ToLocal(hit.Value);
+        if (point.X is >= 3.699f and < 3.89f && point.Z is >= 2.20f and <= 2.48f)
+            new Recovered_r.SosyCalculatorDialog().Method14110_B();
+        else if (point.X is >= 3.89f and <= 4.15f && point.Z is >= 2.22f and <= 2.57f)
+            new Recovered_r.SosyNotebookDialog().Method14110_B();
+        else return false;
+        GetViewport().SetInputAsHandled();
+        return true;
+    }
+
     private bool TryRegister(InputEvent e)
     {
         if(!WalkAllowed || !AtRegister || Camera.IsPositionBehind(RegisterPoint))return false;
         Vector2? click=e is InputEventMouseButton b && b.Pressed && b.ButtonIndex==MouseButton.Left ? b.Position : e is InputEventScreenTouch t && t.Pressed ? t.Position : null;
-        if(click==null || (click.Value-Camera.UnprojectPosition(RegisterPoint)).Length()>125)return false;
+        if (click == null) return false;
+        bool onRegister = click.Value.DistanceTo(Camera.UnprojectPosition(RegisterPoint)) <= 125;
+        bool onReader = !Camera.IsPositionBehind(ReaderPoint) && click.Value.DistanceTo(Camera.UnprojectPosition(ReaderPoint)) <= 82;
+        if (!onRegister && !onReader) return false;
         var ticket=Type841_x.State.Tickets.FirstOrDefault(t=>t.PaymentRequired && t.AdvancePaid==0 && t.State==TicketState.Queued);
         if(ticket==null)Type814_X.Method6302_A("No payment is waiting at the register.",ToastKind.Info);
         else new Recovered_r.SosyPaymentDialog(ticket).Method14110_B();
         GetViewport().SetInputAsHandled();return true;
     }
-    public async System.Threading.Tasks.Task PlayCardPayment(Type863_A ticket)
-    {
-        var customer=Actors?.Customers.FirstOrDefault(c=>c.Visit?.Ticket==ticket);
-        if(customer?.Rig==null){await ToSignal(GetTree().CreateTimer(1.2),SceneTreeTimer.SignalName.Timeout);return;}
-        var rig=customer.Rig;
-        var hand=rig.Method305_A(Type44_J.HandR);
-        var card=new MeshInstance3D {Name="CustomerBankCard",Mesh=new BoxMesh {Size=new Vector3(.11f,.004f,.07f)},
-            MaterialOverride=new StandardMaterial3D {AlbedoColor=new Color("235c98"),Metallic=.1f,Roughness=.45f},Position=new Vector3(0,0,.025f)};
-        hand.AddChild(card);
-        card.AddChild(new MeshInstance3D {Mesh=new BoxMesh {Size=new Vector3(.024f,.002f,.019f)},Position=new Vector3(-.025f,.003f,0),
-            MaterialOverride=new StandardMaterial3D {AlbedoColor=new Color("dfbb62"),Metallic=.65f,Roughness=.3f}});
-        Vector3 start=customer.GlobalPosition;
-        Vector3 terminal=new Vector3(2.63f,1.14f,2.62f);
-        var reader=new MeshInstance3D {Name="CardReader",Position=terminal-Vector3.Up*.05f,Mesh=new BoxMesh {Size=new Vector3(.2f,.07f,.29f)},
-            MaterialOverride=new StandardMaterial3D {AlbedoColor=new Color("25333c"),Roughness=.6f}};
-        GetNodeOrNull<Node3D>("CardReader")?.QueueFree();
-        AddChild(reader);
-        reader.AddChild(new MeshInstance3D {Position=new Vector3(0,.038f,-.04f),Mesh=new BoxMesh {Size=new Vector3(.145f,.003f,.12f)},
-            MaterialOverride=new StandardMaterial3D {AlbedoColor=new Color("75b7a4"),EmissionEnabled=true,Emission=new Color("305f4b"),EmissionEnergyMultiplier=.5f}});
-        rig.field380_B=true;rig.Method296_A(Anim.Cashier,3.6f,.2f);
-        float previous=0;bool beep=false;
-        float oldYaw=walkYaw,oldPitch=walkPitch;
-        Camera.LookAt(terminal+Vector3.Up*.3f,Vector3.Up);var rotation=Camera.Rotation;
-        var tween=CreateTween();
-        tween.TweenMethod(Callable.From<float>(u=>{
-            float dt=(u-previous)*3.6f;previous=u;
-            customer.GlobalPosition=start.Lerp(new Vector3(2.63f,start.Y,3.15f),Mathf.SmoothStep(0,1,Mathf.Min(1,u*3)));
-            customer.Rotation=new Vector3(0,Mathf.Pi,0);
-            walkYaw=Mathf.LerpAngle(oldYaw,rotation.Y,Mathf.Min(1,u*4));walkPitch=Mathf.Lerp(oldPitch,rotation.X,Mathf.Min(1,u*4));
-            rig.field381_A=rig.ToLocal(terminal);rig.Method302_A(dt,true);
-            if(u>.65f&&!beep){beep=true;Type841_x.Audio?.Method561_A("ui_confirm");}
-        }),0f,1f,3.6f);
-        await ToSignal(tween,Tween.SignalName.Finished);
-        card.QueueFree();rig.field380_B=false;rig.Method297_A();
-    }
-
     private Vector3 ComputerPoint => PosScreenPoint ?? new Vector3(4.65f,1.3f,2.55f);
     public bool AtComputer => !walkInitialized || new Vector2(walkPosition.X-ComputerPoint.X,walkPosition.Z-ComputerPoint.Z).Length()<1.9f;
     private bool TryComputer(InputEvent e)
@@ -2350,7 +2350,10 @@ public class ShopScene : Node3D
         if(click==null)return false;
         var screen=Camera.UnprojectPosition(ComputerPoint);
         if((click.Value-screen).Length()>85)return false;
-        new Recovered_r.SosyComputerDialog().Method14110_B();GetViewport().SetInputAsHandled();return true;
+        if (Game.OutageNow) Type814_X.Method6302_A("No power.",ToastKind.Bad);
+        else new Recovered_r.SosyComputerDialog().Method14110_B();
+        GetViewport().SetInputAsHandled();
+        return true;
     }
     public bool AtCounter => !walkInitialized || NearWalkMarker("player_counter",1.05f);
     public bool AtWorkbench => !walkInitialized || NearWalkMarker("bench_stand",0.72f);
@@ -2359,7 +2362,7 @@ public class ShopScene : Node3D
         var target=Layout.Method18698_A(name).field17895_A;
         return new Vector2(walkPosition.X-target.X,walkPosition.Z-target.Z).Length()<distance;
     }
-    private bool WalkAllowed => Game != null && !IsLoft && Active && !Type1422_Q.AnyOpen && Type841_x.Root != null && !Type841_x.Root.Transitioning;
+    private bool WalkAllowed => Game != null && !IsLoft && Active && !FacingCounterCustomer && !chargingCard && !Type1422_Q.AnyOpen && Type841_x.Root != null && !Type841_x.Root.Transitioning;
     private void BuildWalkControls()
     {
         walkLayer = new CanvasLayer { Layer = 7 };
@@ -2369,7 +2372,7 @@ public class ShopScene : Node3D
         walkLayer.AddChild(walkControls);
         var joystick=new SosyJoystick {
             AnchorTop=1, AnchorBottom=1,
-            Position=new Vector2(52, -SosyJoystick.Diameter-18)
+            Position=new Vector2(70, -SosyJoystick.Diameter-18)
         };
         joystick.Changed = value => walkPad=value;
         walkControls.AddChild(joystick);
@@ -2390,15 +2393,19 @@ public class ShopScene : Node3D
         var next = walkPosition + shift;
         // Keep the walkable aisle behind the counter clear of the counter and walls.
         var bench = Layout.Method18698_A("bench_stand").field17895_A;
-        next.X = Mathf.Clamp(next.X, 1.05f, Mathf.Max(6.2f, bench.X + 0.5f));
-        next.Z = Mathf.Clamp(next.Z, Mathf.Min(0.65f, bench.Z - 0.4f), 2.05f);
+        next = ClampBackYard(walkPosition, next, bench);
         walkPosition = next;
-        if (CarriedTicket == null && move.LengthSquared() > 0.01f)
+        // A rejected job stays queued. Attempt it once per approach, even if
+        // the player keeps pushing the joystick against the workbench.
+        float benchDistance = new Vector2(next.X-bench.X, next.Z-bench.Z).Length();
+        if (benchDistance >= 0.72f) benchArrivalHandled = false;
+        if (!benchArrivalHandled && CarriedTicket == null && move.LengthSquared() > 0.01f)
             CarriedTicket = Type841_x.State?.Tickets.FirstOrDefault(t => t.State == TicketState.Queued && !t.IsPc && !t.ByAssistant);
-        if (CarriedTicket != null && new Vector2(next.X-bench.X,next.Z-bench.Z).Length() < 0.65f)
+        if (CarriedTicket != null && benchDistance < 0.65f)
         {
             var ticket = CarriedTicket;
             CarriedTicket = null;
+            benchArrivalHandled = true;
             Type841_x.Root.Method6478_A(ticket);
         }
     }
@@ -2944,6 +2951,7 @@ public class ShopScene : Node3D
 		foreach (MeshInstance3D item in field17987_A.Method10164_A<MeshInstance3D>())
 		{
 			string text = item.Name.ToString();
+            if (Game != null && !IsLoft) PrepareBackDoorMesh(item);
             if (Game != null && text == "S_Glass") item.MaterialOverride = new StandardMaterial3D {
                 AlbedoColor = new Color(0.72f,0.88f,0.94f,0.10f), Transparency=BaseMaterial3D.TransparencyEnum.Alpha,
                 Roughness=0.12f, CullMode=BaseMaterial3D.CullModeEnum.Disabled };
@@ -2987,7 +2995,7 @@ public class ShopScene : Node3D
 				}
 			}
 		}
-		Type2207_c.Method18659_A(field17987_A, $"{Layout.field17925_C} walls {Type2248_i.field18699_b}");
+		Type2207_c.Method18659_A(field17987_A, $"{Layout.field17925_C} walls {Type2248_i.field18699_b} yard={Game != null && !IsLoft}");
 		Method18914_A(field17987_A);
 	}
 
@@ -4446,7 +4454,8 @@ public class ShopScene : Node3D
 
 	public override void _UnhandledInput(InputEvent P_0)
     {
-        if(TryRegister(P_0) || TryComputer(P_0))return;
+        if (walkInitialized && !IsLoft && (TryBreaker(P_0) || TryBackDoor(P_0))) return;
+        if(TryCounterTools(P_0) || TryRegister(P_0) || TryComputer(P_0))return;
         if(WalkAllowed && AtCounter)
         {
             Vector2? click=P_0 is InputEventMouseButton b && b.Pressed && b.ButtonIndex==MouseButton.Left ? b.Position : P_0 is InputEventScreenTouch touch && touch.Pressed ? touch.Position : null;

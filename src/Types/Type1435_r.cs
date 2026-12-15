@@ -42,6 +42,7 @@ public class Type1435_r : Control
 	private BoxContainer field14028_A;
 
 	private readonly Queue<(string text, ToastKind kind, string key)> field14029_A = new Queue<(string, ToastKind, string)>();
+	private readonly HashSet<string> visibleErrors = new(StringComparer.Ordinal);
 
 	private double field14030_A;
 
@@ -93,6 +94,14 @@ public class Type1435_r : Control
 
 	private void Method14171_A(string P_0, ToastKind P_1, string P_2)
 	{
+		if (P_1 == ToastKind.Bad)
+		{
+			if (visibleErrors.Contains(P_0)) return;
+			foreach (var queued in field14029_A)
+			{
+				if (queued.kind == ToastKind.Bad && queued.text == P_0) return;
+			}
+		}
 		if (P_2 != null && field14029_A.Count > 0)
 		{
 			List<(string, ToastKind, string)> list = new List<(string, ToastKind, string)>(field14029_A);
@@ -214,6 +223,11 @@ public class Type1435_r : Control
 			child.QueueFree();
 		}
 		Control control2 = Method14173_A(text, toastKind);
+		if (toastKind == ToastKind.Bad)
+		{
+			visibleErrors.Add(text);
+			control2.TreeExiting += () => visibleErrors.Remove(text);
+		}
 		if (text2 != null)
 		{
 			control2.SetMeta(field14035_A, text2);
